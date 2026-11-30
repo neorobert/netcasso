@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(python -m pytest *)",
+      "Bash(.venv/bin/python -m pytest *)",
+      "Bash(python skill/netcasso/scripts/*)",
+      "Bash(.venv/bin/python skill/netcasso/scripts/*)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git reset *)",
+      "Bash(git rebase *)",
+      "Bash(gh *)",
+      "Bash(pip install *)",
+      "Bash(npm *)",
+      "Bash(sudo *)",
+      "Bash(rm -rf *)",
+      "WebFetch"
+    ],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.config/gh/**)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}

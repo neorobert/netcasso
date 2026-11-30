@@ -1,0 +1,65 @@
+# Netcasso
+
+Netcasso draws and animates network diagrams from a YAML spec. This repository turns it from a
+Claude skill into an open-source web app that runs locally in the browser. The plan lives in
+`docs/plan/`: read the latest approved phase doc before starting any work.
+
+## Current state
+- `skill/netcasso/` is the engine as it shipped as a Claude skill: `scripts/` (validate,
+  render_svg, render_anim_svg, render_drawio, export, import_neighbors, iconlib, add_icons,
+  bundle_icons), `schemas/topology.schema.json`, `references/`, `examples/`, `assets/icons/`,
+  `tools/` (icon generators, build_release) and `evals/`.
+- The scripts run as files: `python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`.
+  Turning them into an importable package is Phase 3 work. Don't do it earlier.
+- `SKILL.md` describes how an AI model uses the engine. Keep it working until Phase 3 decides
+  where the skill lives.
+
+## Fixed decisions (don't reopen without asking)
+- Reuse the engine as a library. Never rewrite the renderers. Refactor only to make them
+  importable and testable, and keep the golden tests identical while doing so.
+- No drag-and-drop diagram editor. Hand edits happen in draw.io.
+- No AI in v0.1. Later, AI is optional and pluggable (local Ollama or a key the user supplies).
+  The app must stay fully usable without any model.
+- Ship only icons licensed CC0-1.0 or Apache-2.0 (Netcasso originals and IBM Carbon). Vendor
+  packs are added by users with `add_icons.py` and are never committed.
+- The app binds to 127.0.0.1 only. Offline, no telemetry, no outbound requests at runtime.
+- v0.1 installs in one command for Python users (pipx). English only.
+- Prefer boring, well-supported tools and few dependencies. Ask before adding any dependency.
+
+## Data hygiene
+- Example and test data is always generic: placeholder names (CORE-01, FW-A, SW1) and
+  documentation addresses (RFC 5737, RFC 1918, RFC 3849). Never real hostnames, sites,
+  addresses, serials or device models.
+- If something looks real, list it and ask. Don't silently rewrite it.
+- Pasted captures can contain secrets. Never log input content. Never write it to disk unless
+  the user asks for that file.
+
+## How we work
+- One phase or milestone at a time. Each ends with three short lists: done, decided, open.
+  Then stop and wait for the go-ahead.
+- Use plan mode for any change touching more than one file. Show the plan before editing.
+- Work on a branch per milestone (`m1-<topic>`). Small commits. Never commit to `main`, never
+  push, never open a PR without asking.
+- The user is a network and security engineer: strong in Python and Linux, newer to front-end
+  work. Explain front-end choices in a line or two. Skip networking basics.
+- Be direct. If a requested approach is weak, say so and give the alternative.
+- When a phase produces a decision, update the matching file in `docs/plan/`.
+
+## Commands
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r skill/netcasso/requirements.txt pytest
+python -m pytest -q                         # golden tests
+python -m pytest -q --update-golden         # only when a change is intended and explained
+python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml
+```
+
+## Tests
+- `tests/golden/` holds the reference output of every example (static SVG, animated SVG,
+  draw.io). An engine change must keep them identical, or explain the diff and regenerate them
+  deliberately. Never edit a golden file by hand.
+- Importer tests use synthetic or anonymized captures only.
+
+## Never commit
+`*.skill`, `*.tar`, `Bin/`, `dist/`, `.venv/`, `*.layout.json`, scratch renders and PNGs,
+vendor icon folders, anything from a real network.
