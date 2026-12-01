@@ -30,6 +30,9 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 - Example and test data is always generic: placeholder names (CORE-01, FW-A, SW1) and
   documentation addresses (RFC 5737, RFC 1918, RFC 3849). Never real hostnames, sites,
   addresses, serials or device models.
+- Exception: importer fixtures under examples/import/ may contain vendor platform strings (e.g.
+  C9200, DCS-7280SR3) because vendor detection reads them. Hostnames, addresses and MACs there
+  stay generic.
 - If something looks real, list it and ask. Don't silently rewrite it.
 - Pasted captures can contain secrets. Never log input content. Never write it to disk unless
   the user asks for that file.
