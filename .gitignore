@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Engine caches and build output
+*.layout.json
+dist/
+*.skill
+*.tar
+Bin/
+
+# Scratch renders, working reports
+out/
+scratch/
+audit/
