@@ -1,0 +1,5 @@
+# Development and test environment (exact pins). Runtime deps of the engine:
+# skill/netcasso/requirements.txt (Playwright there is optional and not installed here).
+PyYAML==6.0.4
+jsonschema==4.26.0
+pytest==9.2.0
