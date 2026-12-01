@@ -71,7 +71,8 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 | R-27 | The animation preview can be paused and stepped by scene. | J4 |
 | R-28 | Import Junos (`show lldp neighbors`) and Huawei VRP (`display lldp neighbor brief`) captures, labelled "experimental" in the UI and docs until the corpus has more captures. | J1 |
 | R-29 | Docs note on icon licences: which sets are CC0 and which Apache-2.0, that carbon can appear as a fallback, the legend credit line, and what to keep when a diagram is redistributed with the legend off or as draw.io. | J1, J2 |
-| R-30 | PNG download in Safari (R-14 covers Firefox and Chrome/Edge). | J2 |
+| R-30 | PNG download in Safari (R-14 covers Firefox and Chrome/Edge). Automated through WebKit in the browser test job, plus one manual Safari check per release (Phase 3, 6.3). | J2 |
+| R-31 | User icons folder: vendor packs registered with `add_icons.py` live in a per-user folder (default under the user config folder; `NETCASSO_ICONS_DIR` overrides it) that the app and CLI read at startup. Same mechanism as the skill build's `--extra-icons`. No management UI; the About page lists active user sets and their licences. Added in Phase 3 (ADR 0012). | J1 |
 
 ### Later (not v0.1)
 
@@ -94,7 +95,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 | N-02 | Network exposure (must) | The server listens on 127.0.0.1 only, never 0.0.0.0 or `::`. Requests with a foreign `Host` or `Origin` are refused, so another web page open in the same browser cannot use the app (DNS rebinding, CSRF). Every API call must carry a random per-launch token, and static files are served only from an allowlist of packaged files (added in Phase 3, ADR 0003). | `ss -ltnp` shows only `127.0.0.1:<port>`. `curl -H 'Host: attacker.example' …` gets 4xx. A POST with `Origin: http://attacker.example` gets 403. An API call without the token, or with a wrong one, gets 401. `GET /../pyproject.toml` gets 404. |
 | N-03 | Privacy | Input is kept in memory only. Nothing is written to disk except files the user downloads: no temp files, no `.layout.json`, no cache. Logs never contain input content (method, path, status and timing only, with no query strings or bodies). Error messages and tracebacks shown or logged carry no input content. | Put a canary string (`CANARY-7f3a`) in a hostname, an address comment and a config line. Run J1–J5 and trigger a validation error and an import error. Then `grep -r CANARY-7f3a` over the console output, `$HOME`, `$TMPDIR` and the package dir: 0 hits apart from downloaded files. |
 | N-04 | Platforms | Windows 10/11, macOS (latest major version only), Ubuntu LTS (22.04 and 24.04). Browsers: current Firefox, Chrome/Edge, Safari (PNG in Safari is a should, R-30). | CI runs the test suite on all three OSes. A manual smoke test of J1 and J4 per browser before each release. |
-| N-05 | Install | One command: `pipx install <package>`. Pure-Python wheel: no compiler, no Node.js, no browser download. Wheel under 10 MB. Clean machine to first diagram in under 5 minutes (Phase 1 measure), including Ubuntu 22.04 with its stock Python 3.10. | CI job per OS: fresh runner → `pipx install` from the built wheel → `netcasso render` an example. Time it. Check the wheel size in CI. |
+| N-05 | Install | One command: `pipx install <package>`. Pure-Python wheel: no compiler, no Node.js, no browser download. Dependencies may come as binary wheels (`rpds-py`, pulled in by jsonschema, accepted in Phase 3); the CI install check on three OSes covers them. Wheel under 10 MB. Clean machine to first diagram in under 5 minutes (Phase 1 measure), including Ubuntu 22.04 with its stock Python 3.10. | CI job per OS: fresh runner → `pipx install` from the built wheel → `netcasso render` an example. Time it. Check the wheel size in CI. |
 | N-06 | Python | CPython 3.10–3.14 in v0.1. 3.10 stays because Ubuntu 22.04 ships it and the 5-minute install target (N-05) must hold there, even though 3.10 reached end of life in October 2026. **v0.2 drops 3.10.** Today the engine has only been run on 3.14. | CI matrix 3.10–3.14 on Linux, oldest and latest on Windows and macOS, and the N-05 install job on an Ubuntu 22.04 runner with the system Python. Declared in package metadata (`requires-python`). |
 | N-07 | Performance | Reference: GitHub Actions `ubuntu-latest` standard runner, warm app (process already running), static SVG of a synthetic spine-leaf spec. **30 nodes: validate + render ≤ 0.5 s median, ≤ 1 s p95. 100 nodes: ≤ 2 s median, ≤ 3 s p95.** Animated SVG and draw.io: same limits, rendered on download, not on every keystroke. Import of 30 captures ≤ 2 s. App start to page shown ≤ 3 s. | A benchmark script with a committed synthetic-spec generator (generic names and RFC 5737 addresses) runs in CI and fails above target. Today's numbers (F10) include about 1.2 s of process start and show the margin. Meeting the warm targets **depends on P3**. |
 | N-08 | Determinism | The same input gives byte-identical output (spec, static SVG, animated SVG, draw.io) regardless of: capture file order or paste order (F1), `PYTHONHASHSEED` (F2), OS (line endings, path separators, float formatting). The byline date is the only variance, and it can be fixed (e.g. `SOURCE_DATE_EPOCH` or a `meta` field: **depends on P3**). PNG is excluded (fonts differ by OS, F8). | Golden tests run on Linux, Windows and macOS with a random hash seed (the `PYTHONHASHSEED=0` pin removed) and with the capture list shuffled. The importer and anim goldens get one deliberate regeneration when F1/F2 are fixed, with the diff explained in the commit. |
@@ -117,7 +118,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 ## 5. Summary
 
 ### Decided
-- v0.1 scope: 17 must requirements (R-01–R-17), 11 should, 8 later.
+- v0.1 scope: 17 must requirements (R-01–R-17), 11 should, 8 later (12 should after R-31 was added in Phase 3).
 - The spec is the single source of truth. UI choices are written into the YAML, and the user's
   comments and key order survive, or the UI warns first (R-05).
 - The CLI is part of v0.1, limited to `import`, `validate` and `render` (R-17).
@@ -156,3 +157,12 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
    that default exports carry no attribution duty was wrong: carbon is in the default fallback
    chain (F12).
 6. N-02 and N-13 confirmed as must.
+
+## 7. Changes from Phase 3 (2026-12-01)
+
+1. N-02: every API call carries a random per-launch token; static files come only from an
+   allowlist of packaged files.
+2. N-05: binary wheels of dependencies (`rpds-py`) accepted; the three-OS install check stays.
+3. R-31 added (should): user icons folder.
+4. R-30: automated through WebKit in a dev-only Playwright job; one manual Safari check stays.
+5. O1–O4 and O6 closed by [Phase 3](phase-3-architecture.md).

@@ -1,30 +1,41 @@
-# 0005: PNG on a browser canvas with inlined icons
+# 0005: PNG: raster-ready SVG from Python, rasterised on a browser canvas
 
-Status: proposed 2026-12-01.
+Status: accepted 2026-12-01 (Phase 3 approval; the split between Python and browser was set at
+approval).
 
 ## Context
 PNG export (R-14) today needs Playwright and Chromium, which N-05 and N-09 rule out. The SVGs
-embed icons as nested `data:image/svg+xml` images.
+embed icons as nested `data:image/svg+xml` images. Measured in Firefox 161: drawing such an SVG
+to a canvas as-is loses every icon on the first, cold draw (3 of 3 runs). `decode()` resolves
+before the nested images are decoded.
 
 ## Options
 - **Server-side rasteriser** (CairoSVG, resvg bindings). Needs a native library or a compiled
-  wheel, and is painful on Windows. Rejected.
-- **Canvas with the SVG unchanged.** Measured in Firefox 161: icons are missing in 3 of 3 cold
-  runs, because `decode()` resolves before the nested images are decoded. Waiting only hides the
-  race.
-- **Canvas with the icons inlined** as nested `<svg>` elements, with per-instance ID prefixes. No
-  nested image loads remain. Correct cold (3 of 3) and warm (10 of 10).
-- **Canvas with each icon rasterised alone first** and embedded as a PNG. Also correct cold, and
-  isolates any CSS an icon carries.
+  wheel. Rejected.
+- **Canvas with the SVG unchanged, wait before drawing.** Depends on timing. Rejected.
+- **Inline the icons in the browser** (prototype: correct 3 of 3 cold and 10 of 10 warm). Works,
+  but the logic can't be covered by golden tests and could differ between browsers.
+- **Inline the icons in Python as a render option, browser only rasterises.** Deterministic,
+  golden-tested, the same input for every browser.
 
 ## Decision
-Inline the icons with prefixed IDs. Fall back to rasterising a single icon alone when that icon
-holds `<style>`/`<script>` or doesn't parse. Fill the canvas with the SVG background before
-drawing (removes the 1-px transparent rows). 2× scale by default, capped at 16.7 MP and
-16,384 px per side. System fonts, no bundled font.
+`render_svg(spec, raster_ready=True)` post-processes the renderer's output (`rasterprep.py`, the
+renderer unchanged):
+- every embedded SVG icon becomes an inline `<svg>` with its IDs and references prefixed
+  `nc-i<n>-` in document order;
+- the background rectangle is enlarged 2 % beyond the `viewBox`, so the rounding letterbox rows
+  are filled;
+- icons with `<style>`/`<script>`, or that don't parse, stay embedded and are named in the
+  warnings.
+
+The output is covered by `tests/golden/<example>/raster.svg`. The browser asks for this SVG,
+decodes any icons still embedded once on their own (to warm them), then draws the SVG to a canvas
+at 2× (capped at 16.7 MP and 16,384 px per side) and downloads it with `toBlob`. System fonts,
+no bundled font.
 
 ## Consequences
 - No dependency.
 - PNG text depends on the viewer's fonts (already outside N-08).
-- Chromium and Safari still need a check (O-P3-6). Automated browser tests need Playwright as a
-  dev dependency (O-P3-2).
+- The browser tests (dev-only Playwright, Chromium, Firefox and WebKit, separate Linux CI job)
+  assert cold correctness and 0 transparent pixels. One manual Safari check stays in the release
+  smoke test.

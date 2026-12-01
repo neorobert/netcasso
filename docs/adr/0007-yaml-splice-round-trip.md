@@ -1,6 +1,6 @@
 # 0007: YAML round-trip by splice-and-verify, no ruamel
 
-Status: proposed 2026-12-01.
+Status: accepted 2026-12-01 (Phase 3 approval).
 
 ## Context
 R-05: UI controls write into the user's YAML, and comments and key order must survive, or the UI

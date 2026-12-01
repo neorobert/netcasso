@@ -1,6 +1,6 @@
 # 0004: Editor: textarea in v0.1, Ace as a should
 
-Status: proposed 2026-12-01.
+Status: accepted 2026-12-01 (Phase 3 approval).
 
 ## Context
 YAML is the only edit path (Phase 1 risk). A full code editor helps, but most of them assume a

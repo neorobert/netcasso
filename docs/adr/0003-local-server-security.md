@@ -1,6 +1,6 @@
 # 0003: Local server: loopback, Host/Origin, token, allowlist, limits, one lock
 
-Status: proposed 2026-12-01.
+Status: accepted 2026-12-01 (Phase 3 approval).
 
 ## Context
 The app handles pasted device output that may contain secrets. Any web page open in the same
@@ -26,6 +26,9 @@ gives 411). 2 MB per file. A CSP that allows only self, blob and data. No CORS h
 
 ## Consequences
 - N-02 now includes the token and the static allowlist (Phase 2 doc amended).
-- Whether fragments survive `webbrowser.open` on every Windows setup needs a check (O-P3-5). The
-  printed URL is the fallback.
+- Fallback, decided at approval: where Windows loses the fragment, the token goes in the query
+  string (`/?k=`). The page moves it to `sessionStorage` and strips it with
+  `history.replaceState`. The access log never records query strings, and
+  `Referrer-Policy: no-referrer` keeps it out of `Referer`. `--token-in-query` forces this
+  form. A manual check on Windows decides the Windows default (O-P3-5, open).
 - One render at a time. Acceptable for one user (14.1).

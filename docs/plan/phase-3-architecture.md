@@ -1,8 +1,8 @@
 # Netcasso app: Phase 3, architecture
 
-Status: draft 2026-12-01, for review. Option A was chosen on 2026-12-01 with seven conditions
-(section 0). Builds on [Phase 1](phase-1-project-definition.md) and
-[Phase 2](phase-2-requirements.md) (both approved). Each major choice has a short decision
+Status: **approved 2026-12-01**, with the changes listed in section 16 (draft 2026-12-01). Option A
+was chosen with seven conditions (section 0). Builds on [Phase 1](phase-1-project-definition.md)
+and [Phase 2](phase-2-requirements.md) (both approved). Each major choice has a short decision
 record in [`docs/adr/`](../adr/).
 
 This document says how v0.1 is built. Nothing in it has been implemented yet. The experiments
@@ -50,7 +50,7 @@ step, and YAML edits spliced into the text. Conditions attached to the choice:
 | E3 | The importer keeps state at module level (`HUAWEI_HINT = [False]`, set for each capture), reads captures from file paths, and reads `--csv` from a path. | It must take `(name, text)` pairs, and the hint becomes an argument. This matters for thread safety and for N-03 (no paths from the browser). |
 | E4 | Asset paths are resolved from `__file__` in four places (`iconlib`, `render_svg`, `validate`, `add_icons`). The manifest is parsed at import time by three modules. | One resource module, using `importlib.resources`, loads it once (3.3). |
 | E5 | Outputs are written with `Path.write_text(..., encoding="utf-8")`. On Windows that turns `\n` into `\r\n`. | N-08 (same bytes on every OS) requires `newline="\n"` on every write. This changes nothing on Linux. |
-| E6 | `jsonschema` 4.18 and later pulls in `referencing` and `rpds-py`, and `rpds-py` is a compiled (Rust) package. Binary wheels exist for Windows, macOS and Linux on x86-64 and arm64, CPython 3.10–3.14. | Netcasso's own wheel stays pure Python, but the "no compiler" promise in N-05 depends on those wheels. Listed as open (O-P3-4). |
+| E6 | `jsonschema` 4.18 and later pulls in `referencing` and `rpds-py`, and `rpds-py` is a compiled (Rust) package. Binary wheels exist for Windows, macOS and Linux on x86-64 and arm64, CPython 3.10–3.14. | Netcasso's own wheel stays pure Python, and `rpds-py` is accepted (approval change 5). The CI install check on three OSes stays, and N-05 is reworded to match. |
 | E7 | The textarea normalises line endings to `\n`, so a CRLF spec pasted into the editor comes back as LF. | The app downloads LF. The CRLF splice support (8.2) matters for the CLI and API. |
 | E8 | The PyYAML wheel ships the libyaml C loader. Parsing is about 40 % of a warm 100-node render (14.1). | An optional speed-up with no new dependency. Not needed to meet N-07. |
 
@@ -93,7 +93,10 @@ already present wherever pip is, so this is a build-time tool only, not a runtim
 src/netcasso/
   __init__.py          __version__ and the public API names (re-exported from api.py)
   api.py               public functions and result dataclasses (3.2)
-  resources.py         asset lookup through importlib.resources (3.3)
+  resources.py         asset lookup through importlib.resources, merged with the user icons folder (3.3)
+  userdirs.py          per-OS user config folder (stdlib only, ~20 lines)
+  rasterprep.py        raster-ready SVG for the PNG path: icons inlined, IDs prefixed, background extended (6.1)
+  add_icons.py         moved from the skill; writes to the user icons folder (3.3)
   engine/              the existing modules, moved with git mv and minimal edits
     render_svg.py  render_anim_svg.py  render_drawio.py
     validate.py  iconlib.py  import_neighbors.py
@@ -118,7 +121,8 @@ caller, or writes a file. Each one deep-copies the spec it receives (E2).
 ```python
 load_spec(text: str) -> dict                       # safe_load + alias/size limits (4.5); raises SpecError
 validate(spec: dict) -> Validation                 # .errors [Issue(path, message, line?)], .warnings
-render_svg(spec, *, scene=None, date=None) -> Render        # .svg, .warnings
+render_svg(spec, *, scene=None, date=None,
+           raster_ready=False) -> Render                     # .svg, .warnings, .background; raster_ready: 6.1
 render_anim(spec, *, date=None) -> AnimRender               # .svg, .scenes [(id, t0, t1)], .loop_s, .notes, .warnings
 render_drawio(spec, *, scenes=True) -> DrawioRender         # .xml, .pages, .warnings
 can_animate(spec) -> bool
@@ -156,8 +160,28 @@ def icon_text(file): ...                    # same lookup order as iconlib.icon_
 - Icon `file` values come from the manifest only, never from the spec. A spec's `icon:` is looked
   up as an id in `BY_ID`, as it is today. The browser can therefore never make the server read a
   path (N-13).
-- User-added vendor packs (`add_icons.py`) can't be written into `site-packages`. Their location
-  in the packaged world is open (O-P3-1). v0.1 ships none and has no UI for them (Phase 1).
+- **User icons folder** (approval change 3, R-31). User-added vendor packs can't be written into
+  `site-packages`, so they live in a user folder:
+  - Default: `$XDG_CONFIG_HOME/netcasso/icons` (normally `~/.config/netcasso/icons`) on Linux,
+    `~/Library/Application Support/netcasso/icons` on macOS, `%APPDATA%\netcasso\icons` on
+    Windows. `userdirs.py` computes it with the stdlib, with no `platformdirs` dependency.
+  - Override: the `NETCASSO_ICONS_DIR` environment variable.
+  - Contents: vendor folders of SVGs plus an overlay `manifest.json` that holds only the user's
+    `icons` and `vendors` entries.
+  - `add_icons.py` (moved into the package, run as `python -m netcasso.add_icons` or through the
+    skill shim) registers a folder by writing that overlay. It is not a `netcasso` subcommand, so
+    R-17 is unchanged.
+  - **Read once at startup**, by the server and by each CLI run. `resources.py` merges the overlay
+    over the packaged manifest. A user entry whose id clashes with a packaged id is ignored, with
+    a warning, and the packaged one wins.
+  - Icon files are read only when the merged manifest lists them. The resolved path must stay
+    inside the user icons folder, so `..` and symlinks pointing out are refused (N-13).
+  - There is no management UI. The app lists the active user sets read-only on its "About /
+    licences" page, with each set's licence field (N-11).
+  - `tools/build_skill.py --extra-icons` reads the **same folder** through the same code (ADR 0010),
+    so there is one mechanism.
+  - Tests and the licence guard run with `NETCASSO_ICONS_DIR` pointed at an empty temporary
+    folder, so goldens never depend on a developer's local packs. ADR 0012.
 
 ### 3.4 Migration sequence
 
@@ -176,6 +200,8 @@ golden files.
 | 6 | Determinism, part 2, and importer: captures as `(name, text)`, the hint as an argument, captures sorted by (hostname, text) before processing, explicit rejections, structured notes (section 9). | **the one planned regeneration**, below |
 | 7 | CLI: `netcasso import|validate|render`, and `netcasso` alone starts the app. Entry point in `pyproject.toml`. | identical |
 | 8 | Remove carbon from the public `default_sets` (section 12). | identical (measured) |
+| 9 | User icons folder: `userdirs.py`, the overlay merge in `resources.py`, `add_icons.py` moved into the package and writing to the folder, `--extra-icons` reading it. Tests set `NETCASSO_ICONS_DIR` to an empty folder. | identical |
+| 10 | `rasterprep.py` and the `raster_ready=True` option (6.1). New golden files `tests/golden/<example>/raster.svg` for every example (static view), written once with `--update-golden` and reviewed by eye in a browser. These are **additions**: no existing golden changes. | existing goldens identical; 9 new files |
 
 **The planned regeneration (N-08), step 6.** Sorting captures by hostname changes the stored
 `src/netcasso/data/examples/import/dc-lldp.yaml`: the same 13 nodes and the same links, but
@@ -223,6 +249,15 @@ suited for. There is no new dependency (ADR 0001, ADR 0003).
   so it doesn't end up in a request line, a log or a `Referer` header. The page reads it, keeps it
   in `sessionStorage` (per tab, cleared when the tab closes), and removes it from the address bar
   with `history.replaceState`. Reloading the tab keeps working.
+- **Fallback, decided now (approval change 6):** if the fragment is lost when Windows hands the URL
+  to the default browser, the token goes in the **query string** instead (`/?k=TOKEN`). The page
+  accepts either form, moves the token to `sessionStorage`, and strips it with
+  `history.replaceState`. The query does reach the server, so these existing rules matter: the
+  access log never records query strings, the static handler ignores the query, and
+  `Referrer-Policy: no-referrer` keeps the token out of `Referer` headers. The choice is made at
+  launch: query on Windows if the manual check finds the fragment unreliable there, fragment
+  everywhere else. `--token-in-query` forces the query form on any OS, for diagnosis. The manual
+  check on Windows is open (O-P3-5).
 - Ctrl+C stops the server. `serve_forever(poll_interval=0.5)` lets the interrupt through on
   Windows too.
 
@@ -282,7 +317,7 @@ text before sending them.
 | Route | Body | Returns |
 |---|---|---|
 | `/api/preview` | `{seq, yaml, scene?}` | `{seq, ok, svg?, errors[{path, message, line}], warnings, can_animate}` |
-| `/api/render` | `{yaml, format: svg\|anim\|drawio, scene?}` | the file content plus a suggested file name |
+| `/api/render` | `{yaml, format: svg\|anim\|drawio\|raster-svg, scene?}` | the file content plus a suggested file name. `raster-svg` is the PNG path's input (6.1) |
 | `/api/import` | `{captures[{name, text}], csv?, options}` | `{yaml?, notes[], rejected[], summary}` |
 | `/api/set` | `{yaml, path, value, force?}` | `{yaml, status: spliced\|fallback, reason?}` (section 8) |
 | `/api/examples` | `{}` | the gallery list, then `{id}` returns that spec's text |
@@ -345,8 +380,13 @@ Node.
   label the engine forgot to escape could not execute. SMIL animation still plays inside `<img>`.
   Pan and zoom (R-23) are a CSS transform on the image. Pausing and stepping the animation (R-27)
   needs DOM access to the SVG, so it would use a sandboxed `<iframe>` later.
-- If renders take longer than 1.5 s (very dense specs, 14.1), the debounce grows to 2× the last
-  render time, and a "rendering…" badge shows.
+- **Manual mode for slow specs (approval change 7).** If a preview render takes more than about
+  **2 s** (server-reported render time; very dense specs, 14.1), live preview switches off. The
+  editor then shows a **Render** button (also Ctrl+Enter), with the message "This diagram takes
+  2.4 s to render; live preview is paused. Press Render to update." Edits no longer trigger
+  renders. Every render still reports its time, so if a manual render finishes under 1 s, live
+  preview comes back on (hysteresis, so the mode doesn't flip on every edit). A checkbox lets the
+  user switch modes by hand.
 
 ### 5.4 Downloads
 
@@ -363,36 +403,58 @@ option is disabled, with the reason shown, when `can_animate` is false (R-13). "
 
 ### 6.1 Where rasterisation happens
 
-**In the browser, client-side**, from the same static SVG the user would download. The steps
-(`png.js`):
+The work is split (approval change 1). **Python prepares a raster-ready SVG; the browser only
+rasterises it.**
+
+**Python: `render_svg(spec, raster_ready=True)`.** The renderer runs unchanged. `rasterprep.py`
+then post-processes its output text, a pure function from SVG text to SVG text:
 
 1. **Inline the icons.** Every `<image href="data:image/svg+xml;base64,…">` is replaced by the
-   icon's own `<svg>` element, with the same x, y, width and height. Every `id` in the icon gets
-   a per-instance prefix, together with its `url(#…)` and `href="#…"` references.
-2. If an icon contains `<style>` or `<script>`, or doesn't parse, that icon alone is drawn to a
-   small canvas at twice the output scale and embedded as a PNG data URI instead.
-3. Load the result as an image from a `blob:` URL, then `await img.decode()`.
-4. Create a canvas of `width × scale` by `height × scale`, **fill it with the SVG's background
-   colour first**, then draw the image.
-5. `canvas.toBlob("image/png")` and download it (5.4).
+   icon's own `<svg>` element, with the same x, y, width, height and any opacity or transform.
+2. **Prefix the IDs.** Every `id` in an inlined icon gets a per-instance prefix (`nc-i<n>-`), and
+   so do its `url(#…)` and `href="#…"` / `xlink:href="#…"` references. `n` counts icons in
+   document order, so the output is deterministic.
+3. **Extend the background.** The background `<rect>` is enlarged beyond the `viewBox` by 2 % on
+   each side. Where the canvas aspect ratio is rounded, the root SVG's viewport shows the area
+   just outside the `viewBox`, and the enlarged rectangle covers it.
+4. **Icons that can't be inlined safely** (holding `<style>` or `<script>`, or not parsing) stay
+   as embedded images, and `Render.warnings` names them. CSS from one inlined icon would leak into
+   every other one, and a second rasteriser in Python would be a dependency. No shipped icon is
+   affected; only user-added packs could be (3.3).
 
-**Why step 1 exists (measured, 14.2).** Drawing the SVG unchanged loses every icon the first time
-it is drawn in a fresh page: `decode()` resolves before the nested SVG images are decoded. That
-happened in 3 of 3 cold runs in Firefox 161. Waiting 500 ms works, but that relies on timing. With
-the icons inlined there are no nested image loads left to race, so step 1 removes the problem by
-construction. It was correct in 3 of 3 cold runs and 10 of 10 warm runs.
+The result is covered by golden tests: `tests/golden/<example>/raster.svg` for every example
+(migration step 10). Unit tests cover ID prefixing with clashing IDs, an icon with `<style>`
+left embedded, and that the output parses as XML.
+
+**Browser: `png.js`.**
+
+1. Request `/api/render` with `format: raster-svg`.
+2. If that SVG still holds embedded images (the step 4 case), decode each data URI once as a
+   standalone image first, so the nested copies are cached. This is the "warm" condition that
+   drew correctly in 14.2.
+3. Load the SVG from a `blob:` URL, `await img.decode()`, and draw it onto a canvas of
+   `width × scale` by `height × scale`.
+4. `canvas.toBlob("image/png")` and download it (5.4).
+
+**Why inline (measured, 14.2).** Drawing the SVG unchanged loses every icon the first time it is
+drawn in a fresh page: `decode()` resolves before the nested SVG images are decoded. That happened
+in 3 of 3 cold runs in Firefox 161. Waiting 500 ms works, but that relies on timing. With the icons
+inlined there are no nested image loads left to race. Inlined icons drew correctly in 3 of 3 cold
+runs and 10 of 10 warm runs. That measurement used a JavaScript prototype of the same
+transformation. The Python version is checked again by the browser tests (O-P3-2, closed).
+
+**Why in Python.** It is deterministic, so it can be golden-tested. It is the same for every
+browser, so it can't break in one of them. And the CLI could later produce a PNG-ready SVG for
+any rasteriser.
 
 **Why the IDs are prefixed.** 100 of the shipped icon files define element IDs, and three IDs
 (`b`, `nb`, `m`) are shared by several different icons. Inlined unchanged, a gradient from one
 icon could paint another.
 
-**Why step 2 exists.** No shipped icon has a `<style>` block, but a vendor pack added with
-`add_icons.py` might, and its CSS would leak into every other icon once inlined. Rasterising that
-icon alone was also correct cold (3 of 3).
-
-**Why step 4 fills first.** The output is rounded to whole pixels, which left a one-pixel
-transparent row at the top and bottom (7,680 transparent pixels at 2×). Filling with the
-background colour first leaves zero (R-14, "no transparent gaps").
+**Why the background is extended.** Rounding the output to whole pixels left a one-pixel
+transparent row at the top and bottom: 7,680 transparent pixels at 2× (14.2). The prototype
+removed them by filling the canvas first. The enlarged background rectangle does the same inside
+the SVG. Its result (0 transparent pixels) is asserted by the browser tests in all three engines.
 
 Scale defaults to 2×. Total pixels are capped at 16.7 million and each side at 16,384 by lowering
 the scale, with a note in the UI. Safari's canvas area limit is the lowest of the target browsers.
@@ -411,24 +473,36 @@ already outside the determinism guarantee (N-08). Bundling a font (Inter is SIL 
 make PNGs identical across systems, but it would add a licence category the project hasn't
 approved and about 300 KB per weight. Not in v0.1 (O-P3-3).
 
-### 6.3 Safari caveat
+### 6.3 Safari caveat and browser tests
 
-Not tested: there is no macOS machine in this setup. R-30 keeps Safari PNG as a should. What we
-know: Safari's known weak point is nested images inside an SVG drawn to a canvas, which the
-inlining step removes; and its canvas size limit is the lowest, which the cap in 6.1 respects.
-Chromium wasn't tested either, only Firefox. Both get a manual check in the release smoke test
-(N-04) and an automated one once a browser test tool is approved (O-P3-2).
+Only Firefox was measured in this phase. **Browser tests (approval change 4):** Playwright is
+accepted as a **dev-only** dependency, pinned in `requirements-dev.txt` and never a runtime
+dependency (N-09). The tests run in a separate Linux CI job on **Chromium, Firefox and WebKit**.
+For each example they assert:
+- the PNG path finishes cold (fresh browser context);
+- the icon pixel count matches the reference;
+- there are 0 transparent pixels;
+- stale preview responses are dropped;
+- the editor's Tab, Enter and paste behave as specified.
+
+WebKit on Linux is the stand-in for Safari's engine. It covers Safari's known weak point (nested
+images inside an SVG drawn to a canvas, removed by inlining) and its lowest canvas size limit
+(respected by the cap in 6.1). It is not Safari on macOS, so the release smoke test (N-04) keeps
+one manual Safari check. This closes O-P3-6.
 
 ## 7. Byline date (O3)
 
-The byline date is chosen in this order, from the first source that is set:
+The byline date is chosen in this order, from the first source that is set (approval change 2):
 
-1. `meta.date: "YYYY-MM-DD"` in the spec. This is a new optional schema field. A spec that pins
+1. The CLI's `--date YYYY-MM-DD`, or the `date=` argument of the API. An explicit command beats
+   the file, so a script can re-date a batch of specs without editing them.
+2. `meta.date: "YYYY-MM-DD"` in the spec. This is a new optional schema field. A spec that pins
    its date renders identically everywhere, and the user sees and controls it.
-2. The `date=` argument of the API, or the CLI's `--date YYYY-MM-DD`.
 3. The `SOURCE_DATE_EPOCH` environment variable (Reproducible Builds convention), converted to a
    UTC date. This is the one CI and packagers already know.
 4. Today's local date, as now.
+
+The app never passes `date=`, so in the app `meta.date` wins whenever it is set.
 
 The API passes the resolved date down to `render()`, so the engine never calls `date.today()`
 itself. The golden test sets `SOURCE_DATE_EPOCH`. It keeps the `<DATE>` neutralising for now,
@@ -576,10 +650,11 @@ or a published package the skill would have to install. The skill sandbox may ha
   Playwright as an optional dependency. It is not part of the package, so N-09 holds.
 - **The personal profile leaves the repo.** It exists to bundle vendor icon sets, which may never
   be committed, so a build profile named after them doesn't belong in a public tree. It is
-  replaced by `--extra-icons <folder>`. That flag copies any folder already registered in the
-  local manifest by `add_icons.py` into a private build. It prints the licence field of every
-  extra set and refuses to write anywhere but `dist/`. The public build is the default, and the
-  only one CI makes. ADR 0010.
+  replaced by `--extra-icons`. That flag copies the sets registered in the **user icons folder**
+  (3.3, the same folder and the same merge code the app uses; `--extra-icons <folder>` overrides
+  the location) into a private build. It prints the licence field of every extra set and refuses
+  to write anywhere but `dist/`. The public build is the default, and the only one CI makes.
+  ADR 0010, ADR 0012.
 - `SKILL.md` keeps its commands unchanged (the shims, and the `--no-cache` no-op). Only the step 6
   mention of `*.layout.json` goes.
 
@@ -604,7 +679,7 @@ Recommendation and decision (condition 6): yes. The public manifest's `default_s
 ```
 pyproject.toml              PEP 621 metadata, setuptools, entry point `netcasso`
 README.md  CLAUDE.md  LICENSE (Phase 5)  NOTICE / THIRD-PARTY.md (icon licences, N-11)
-requirements-dev.txt        exact pins (pytest; later the browser test tool, if approved)
+requirements-dev.txt        exact pins (pytest, playwright: dev only)
 constraints.txt             exact pins and hashes for CI and release builds (N-09)
 src/netcasso/               the package (3.1)
   engine/  server/static/  data/{schema,icons,examples}
@@ -612,11 +687,13 @@ skill/netcasso/             SKILL.md, references/, evals/, scripts/ (shims + exp
 tools/                      build_skill.py, make_icons.py, make_futuristic.py,
                             bench.py + synthetic.py (N-07 generator), check_clean.py, check_data.py (N-10)
 tests/
-  golden/                   unchanged reference outputs (+ the step 6 regeneration)
+  golden/                   unchanged reference outputs (+ the step 6 regeneration, + raster.svg per example)
   test_golden.py            via the shims (subprocess) and in-process via the API
   test_api.py  test_determinism.py  test_importer.py  test_yamledit.py
   test_server_security.py   one test or more per row of 4.4
   test_licences.py          default renders draw only CC0 icons; wheel contents (N-11)
+  test_rasterprep.py  test_user_icons.py
+  browser/                  Playwright tests: separate Linux CI job, Chromium + Firefox + WebKit (6.3)
 docs/plan/  docs/adr/
 ```
 
@@ -644,8 +721,8 @@ measurement includes `safe_load` of the text. 7 runs each; "max" is the slowest 
 - Against N-07 (30 nodes ≤ 0.5 s median; 100 nodes ≤ 2 s median): met for realistic fabrics, with
   2× margin at 30 nodes. Phase 2 F10 had 1.4–1.7 s at 30 nodes as subprocesses, almost all of it
   process start.
-- A 10-spine full mesh (900 links) is 2.5× over target. This is the reason for the adaptive
-  debounce (5.3). The CI benchmark (N-07) should fix its reference spec as 100 nodes, 4 spines.
+- A 10-spine full mesh (900 links) is 2.5× over target. This is the reason for the manual-render
+  mode (5.3). The CI benchmark (N-07) should fix its reference spec as 100 nodes, 4 spines.
 - Split for 100 nodes, 4 spines: `safe_load` 0.49 s, validate 0.12 s, render 0.77 s. Loading with
   libyaml (`CSafeLoader`, already inside the PyYAML wheel) would cut most of the parse time. It
   is a fallback-safe optional speed-up, not needed for v0.1.
@@ -668,9 +745,11 @@ reference drawn after waiting 1.5 s.
 | No background fill | 7,680 transparent pixels (1-px rows from rounding) | | |
 | Background filled first | 0 transparent pixels | | |
 
-The D2 output was checked visually: icons, gradients, labels and the legend are all correct. Chosen design:
-D2, with E for any icon containing `<style>`/`<script>` (6.1). Chromium and Safari were not
-tested (6.3).
+The D2 output was checked visually: icons, gradients, labels and the legend are all correct.
+Design at approval: D2's transformation moves to Python (`rasterprep.py`) and is golden-tested.
+The background fill becomes an enlarged background rectangle. Icons with `<style>` or `<script>`
+stay embedded and are warmed in the browser first, instead of using E (6.1). Chromium and WebKit
+are covered by the browser test job (6.3).
 
 ### 14.3 YAML splice (O4)
 
@@ -705,48 +784,76 @@ as labelled boxes by design (`LABELLED_BOX_TYPES`). No golden SVG contains "Carb
 ### Done
 - Read the engine in depth: the renderers, `validate`, `iconlib`, the manifest handling, the
   importer, `export` and `build_release`.
-- Wrote this document and ADRs 0001–0011.
+- Wrote this document and ADRs 0001–0012.
 - Ran the experiments: render timing, PNG in Firefox (warm and cold, five methods), the YAML
   splice (16 cases), the double-render test, the hash-seed and capture-order fixes, carbon
   coverage.
-- N-02 in the Phase 2 doc amended with the token and the static allowlist; O1–O4 and O6 marked as
-  closed by this phase.
+- Updated the Phase 2 doc:
+  - N-02 now includes the token and the static allowlist;
+  - N-05 reworded for `rpds-py`;
+  - R-31 added (user icons folder, should);
+  - R-30 covered by WebKit browser tests;
+  - O1–O4 and O6 closed.
+- Phase 1 Q2 decided.
 
 ### Decided
 - Option A: stdlib server, rendering in-process with one lock, plain ES modules with no build,
   textarea editor (Ace as a should), splice-and-verify YAML edits. No new runtime dependency.
 - `src/` layout with setuptools. A public API of functions over data. Assets found through
   `importlib.resources`. `print` and `sys.exit` in `cli.py` only. Old script paths kept as shims.
-- Eight migration steps. The only golden regeneration is `import-dc-lldp` (stored spec, static
-  SVG, draw.io) in step 6. The hash-seed fix needs none.
+- Ten migration steps:
+  - The only regeneration is `import-dc-lldp` (stored spec, static SVG, draw.io), in step 6.
+  - The hash-seed fix needs none.
+  - Step 10 adds a new `raster.svg` golden per example.
 - `.layout.json` dropped; `--no-cache` is a no-op.
-- Server security: 127.0.0.1 only, Host, Origin and Sec-Fetch-Site checks, a per-launch token in
-  the URL fragment required on every API call, static allowlist, size checks before reading, CSP.
-  Every check tested.
-- PNG drawn on a browser canvas with the icons inlined (IDs prefixed) and the background filled.
-  No server-side rasteriser and no bundled font.
-- Byline date: `meta.date`, then `--date` or `date=`, then `SOURCE_DATE_EPOCH`, then today.
+- Server security:
+  - 127.0.0.1 only, with Host, Origin and Sec-Fetch-Site checks;
+  - a per-launch token on every API call, in the URL fragment, or in the query string where
+    Windows loses the fragment; either way it moves to `sessionStorage` and is stripped from the
+    address bar;
+  - static allowlist, size checks before reading, CSP;
+  - every check tested.
+- Live preview at 400 ms with sequence numbers. It switches to a manual Render button when a
+  render takes more than about 2 s.
+- PNG: Python makes a raster-ready SVG (icons inlined with prefixed IDs, background extended),
+  covered by golden tests. The browser only draws it to a canvas. No server-side rasteriser, no
+  bundled font.
+- Byline date: `--date`/`date=`, then `meta.date`, then `SOURCE_DATE_EPOCH`, then today.
 - Importer: in-memory captures, sorted by hostname, explicit rejections, structured notes.
 - AI: interface only, off by default, loopback unless explicitly allowed, no code in v0.1.
 - One repo. The skill is built from the package by `tools/build_skill.py`. The personal profile
-  is removed and replaced by `--extra-icons`.
+  is removed, and `--extra-icons` reads the user icons folder.
+- User icons folder in v0.1 (R-31, should): a per-OS user config folder, or `NETCASSO_ICONS_DIR`.
+  Read at startup; `add_icons.py` writes there; no management UI.
+- Playwright is a dev-only dependency. Browser tests run in a separate Linux CI job on Chromium,
+  Firefox and WebKit.
+- `rpds-py` (through jsonschema) is accepted. The CI install check on three OSes stays.
 - carbon is removed from the public `default_sets` (no render change), with a test that default
   renders draw CC0 icons only.
 
 ### Open
-- **O-P3-1** Where user-added vendor packs live once installed. A user data folder means writing
-  a small platform-dirs helper, or adding the `platformdirs` dependency. It also needs a CLI
-  entry point, but R-17 limits the CLI to three subcommands. Proposal: v0.2.
-- **O-P3-2** Browser tests (PNG in Chromium and Firefox, editor keys, the stale-response rule)
-  need Playwright as a **dev** dependency. Ask before adding.
+- **O-P3-5** Manual check on Windows: does the URL fragment survive `webbrowser.open` with the
+  common default browsers? The result decides whether Windows launches use the fragment or the
+  query fallback (4.3). Phase 4, on a Windows machine.
 - **O-P3-3** A bundled font for identical PNGs across systems (OFL licence category): not in v0.1.
   Revisit after user feedback.
-- **O-P3-4** jsonschema ≥ 4.18 brings in the compiled `rpds-py` (E6). Accept it with a note in
-  N-05, or cap below 4.18, which is old and pure Python. Proposal: accept it, and check the
-  install on all three OSes in CI.
-- **O-P3-5** The token travels in the URL fragment. Whether `webbrowser.open` keeps fragments on
-  every Windows default-browser setup must be checked in Phase 4. Fallback: the page asks for the
-  printed URL.
-- **O-P3-6** Safari and Chromium PNG checks (6.3). Not tested here.
 - From Phase 2, still open: O5 (PyPI name, licence; Phase 5) and O7 (wheel cap of 10 MB).
   Estimated wheel ≈ 1–2 MB.
+- Closed at approval: O-P3-1 (user icons folder), O-P3-2 (Playwright, dev only), O-P3-4
+  (`rpds-py` accepted), O-P3-6 (WebKit, Chromium and Firefox in CI).
+
+## 16. Changes at approval (2026-12-01)
+
+1. PNG: icon inlining (prefixed IDs) and the background fill move to Python as the
+   `raster_ready` render option, covered by golden tests. The browser only rasterises (6.1,
+   migration step 10, ADR 0005).
+2. Date precedence: `--date`, then `meta.date`, then `SOURCE_DATE_EPOCH`, then today (7, ADR 0006).
+3. User icons folder in v0.1. Default under the user config folder, `NETCASSO_ICONS_DIR`
+   override, read at startup. `add_icons.py` writes there, and it is the same mechanism as
+   `--extra-icons`. Phase 2 R-31 (should). No management UI (3.3, step 9, ADR 0012).
+4. Playwright accepted as a dev-only dependency. Browser tests in a separate Linux CI job on
+   Chromium, Firefox and WebKit. Closes O-P3-2 and O-P3-6 (6.3).
+5. `rpds-py` accepted, and the CI install check on three OSes stays (E6, N-05).
+6. Token fallback decided: query string, moved to `sessionStorage` and stripped with
+   `history.replaceState`. The manual check on Windows stays open (4.3, ADR 0003).
+7. Live preview switches to a manual Render button above about 2 s per render (5.3).

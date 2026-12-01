@@ -1,6 +1,6 @@
 # 0009: AI adapter: interface only, off by default
 
-Status: proposed 2026-12-01.
+Status: accepted 2026-12-01 (Phase 3 approval).
 
 ## Context
 v0.1 has no AI (fixed decision). A later version may add optional, pluggable AI: local Ollama or

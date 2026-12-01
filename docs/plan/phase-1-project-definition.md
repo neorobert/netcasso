@@ -58,7 +58,7 @@ Does not:
 - **Engine is scripts, not a package.** `sys.path` inserts, paths relative to `__file__`, `main(argv)` with `sys.exit`, output via `print`, and no test suite beyond the examples. Packaging needs golden-file regression tests first.
 - **Layout on real networks above ~30 nodes.** With no drag-and-drop, the only fixes are `pos` in YAML or draw.io. Likely the top complaint.
 - **YAML as the only edit path** will lose some of the target audience. Mitigation: form controls for the common options, strong error messages, examples.
-- **PNG export today needs Playwright + Chromium.** Plan is in-browser rasterisation; to be proven in Phase 3.
+- **PNG export today needs Playwright + Chromium.** Plan is in-browser rasterisation; proven in Phase 3 (Firefox prototype; design in ADR 0005).
 - **Pasted configs contain secrets.** Bind to localhost only, keep input in memory, never log content.
 - **Icon hygiene.** The working copy still carries Cisco, Fortinet, Palo Alto and GPL icon sets. Only the clean public tree enters the repo, and `scripts/check_clean.py` guards it.
 - **Solo maintainer with a day job.** v0.1 scope has to stay this small.
@@ -66,7 +66,7 @@ Does not:
 ## Open questions
 
 1. ~~Repo access~~ Closed: repo bootstrapped clean in m0 (`m0-bootstrap`, commits 8755d40..770d432); GitHub remote added later, private until Phase 5.
-2. ~~Does the Claude skill keep shipping from the same repo as the app?~~ Decided in [Phase 3](phase-3-architecture.md) (proposed): one repo; the skill is built from the package (ADR 0010).
+2. ~~Does the Claude skill keep shipping from the same repo as the app?~~ Decided in [Phase 3](phase-3-architecture.md) (approved 2026-12-01): one repo; the skill is built from the package (ADR 0010).
 3. ~~Stateless or workspace folder?~~ Decided: stateless for v0.1 (files in, files out; nothing stored between sessions).
 4. ~~Vendor product names in examples and fixtures~~ Closed by the m0 data audit: see [data-audit.md](data-audit.md) and the fixture exception in CLAUDE.md.
 5. Is `netcasso` free on PyPI, and are the success targets above the right order of magnitude?

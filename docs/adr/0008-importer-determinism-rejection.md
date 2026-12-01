@@ -1,6 +1,6 @@
 # 0008: Importer: sorted captures, explicit rejection
 
-Status: proposed 2026-12-01.
+Status: accepted 2026-12-01 (Phase 3 approval).
 
 ## Context
 F1: the importer's output depends on capture order. F3: unrecognised input gives an empty

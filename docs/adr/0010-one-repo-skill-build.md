@@ -1,6 +1,6 @@
 # 0010: One repo; skill built from the package; personal profile removed
 
-Status: proposed 2026-12-01.
+Status: accepted 2026-12-01 (Phase 3 approval).
 
 ## Context
 The Claude skill and the app share the engine. The skill sandbox may have no network to install
@@ -17,8 +17,9 @@ One repo. `skill/netcasso/` keeps `SKILL.md`, `references/`, `evals/` and the sc
 `export.py` (Playwright stays optional and skill-only). Its assets, schema and examples move into
 `src/netcasso/data/`. `tools/build_skill.py` copies the engine (not the server) into
 `lib/netcasso/` of the upload, then validates and renders all examples. The personal profile is
-removed. `--extra-icons` copies locally registered packs into a private build in `dist/`, prints
-each licence, and is never used in CI.
+removed. `--extra-icons` copies the packs registered in the user icons folder (ADR 0012; the
+same folder and merge code as the app) into a private build in `dist/`. It prints each licence
+and is never used in CI.
 
 ## Consequences
 - One engine and one set of golden tests.
