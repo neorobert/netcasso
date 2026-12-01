@@ -9,10 +9,12 @@ Claude skill into an open-source web app that runs locally in the browser. The p
   render_svg, render_anim_svg, render_drawio, export, import_neighbors, iconlib, add_icons,
   bundle_icons), `schemas/topology.schema.json`, `references/`, `examples/`, `assets/icons/`,
   `tools/` (icon generators, build_release) and `evals/`.
-- The scripts run as files: `python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`.
-  Turning them into an importable package is Phase 3 work. Don't do it earlier.
-- `SKILL.md` describes how an AI model uses the engine. Keep it working until Phase 3 decides
-  where the skill lives.
+- The engine is still scripts today. They run as files:
+  `python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`.
+- Packaging follows the ten migration steps in `docs/plan/phase-3-architecture.md` (section 3.4).
+  Do them in order, one step per commit, with the golden tests green after every commit.
+- `SKILL.md` describes how an AI model uses the engine. It stays in this repo, and the skill will
+  be built from the package (ADR 0010). Keep its documented commands working at every step.
 
 ## Fixed decisions (don't reopen without asking)
 - Reuse the engine as a library. Never rewrite the renderers. Refactor only to make them
@@ -25,6 +27,8 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 - The app binds to 127.0.0.1 only. Offline, no telemetry, no outbound requests at runtime.
 - v0.1 installs in one command for Python users (pipx). English only.
 - Prefer boring, well-supported tools and few dependencies. Ask before adding any dependency.
+- Approved ADRs in `docs/adr/` are binding. Changing one needs a new ADR that supersedes it, and
+  the maintainer must approve it.
 
 ## Data hygiene
 - Example and test data is always generic: placeholder names (CORE-01, FW-A, SW1) and
@@ -62,6 +66,9 @@ python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml
 - `tests/golden/` holds the reference output of every example (static SVG, animated SVG,
   draw.io). An engine change must keep them identical, or explain the diff and regenerate them
   deliberately. Never edit a golden file by hand.
+- Only two golden changes are expected during the migration: the one planned regeneration of
+  `import-dc-lldp` (stored spec, static SVG, draw.io) at the importer step, and the new
+  `raster.svg` goldens at the raster-ready step. Any other golden diff is a bug.
 - Importer tests use synthetic or anonymized captures only.
 
 ## Never commit
