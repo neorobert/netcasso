@@ -40,7 +40,8 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 ## How we work
 - One phase or milestone at a time. Each ends with three short lists: done, decided, open.
   Then stop and wait for the go-ahead.
-- Use plan mode for any change touching more than one file. Show the plan before editing.
+- Use plan mode for any code change touching more than one file. Show the plan before editing.
+  Doc-only changes don't need it.
 - Work on a branch per milestone (`m1-<topic>`). Small commits. Never commit to `main`, never
   push, never open a PR without asking.
 - The user is a network and security engineer: strong in Python and Linux, newer to front-end
