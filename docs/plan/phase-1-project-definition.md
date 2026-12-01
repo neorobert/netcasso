@@ -1,6 +1,6 @@
 # Netcasso app — Phase 1: project definition
 
-Status: draft for approval, 2026-11-12 (repo note updated 2026-11-30).
+Status: approved 2026-12-01 (draft 2026-11-12, repo note updated 2026-11-30).
 
 ## Problem
 
@@ -65,8 +65,8 @@ Does not:
 
 ## Open questions
 
-1. ~~Repo access~~ Closed: the repo starts fresh from the bootstrap (m0); GitHub remote added later, private until Phase 5.
+1. ~~Repo access~~ Closed: repo bootstrapped clean in m0 (`m0-bootstrap`, commits 8755d40..770d432); GitHub remote added later, private until Phase 5.
 2. Does the Claude skill keep shipping from the same repo as the app? (Phase 3.)
-3. Stateless app (files in, files out) or a workspace folder that remembers diagrams? Recommendation: stateless for v0.1.
-4. Example specs name vendor products (FortiGate, Nexus). The fixed decision says no real models; the bootstrap data audit lists every case. Open: do importer fixtures keep the platform strings that vendor detection needs?
+3. ~~Stateless or workspace folder?~~ Decided: stateless for v0.1 (files in, files out; nothing stored between sessions).
+4. ~~Vendor product names in examples and fixtures~~ Closed by the m0 data audit: see [data-audit.md](data-audit.md) and the fixture exception in CLAUDE.md.
 5. Is `netcasso` free on PyPI, and are the success targets above the right order of magnitude?
