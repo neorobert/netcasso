@@ -249,15 +249,12 @@ suited for. There is no new dependency (ADR 0001, ADR 0003).
   so it doesn't end up in a request line, a log or a `Referer` header. The page reads it, keeps it
   in `sessionStorage` (per tab, cleared when the tab closes), and removes it from the address bar
   with `history.replaceState`. Reloading the tab keeps working.
-- **Fallback, decided now (approval change 6):** if the fragment is lost when Windows hands the URL
-  to the default browser, the token goes in the **query string** instead (`/?k=TOKEN`). The page
-  accepts either form, moves the token to `sessionStorage`, and strips it with
-  `history.replaceState`. The query does reach the server, so these existing rules matter: the
-  access log never records query strings, the static handler ignores the query, and
-  `Referrer-Policy: no-referrer` keeps the token out of `Referer` headers. The choice is made at
-  launch: query on Windows if the manual check finds the fragment unreliable there, fragment
-  everywhere else. `--token-in-query` forces the query form on any OS, for diagnosis. The manual
-  check on Windows is open (O-P3-5).
+- **Fragment on every platform (O-P3-5 closed 2026-12-01, ADR 0013).** A manual test on Windows
+  showed `webbrowser.open` kept the `#k=` fragment, with Firefox as the default browser. The
+  token therefore stays in the fragment on every OS. The query-string fallback agreed at approval
+  (`/?k=TOKEN`, moved to `sessionStorage`, stripped with `history.replaceState`) is **not built**
+  unless a failure is reported; ADR 0013 keeps its design on record. The printed URL remains the
+  manual fallback. Not tested: Chromium-based default browsers on Windows (Chrome, Edge).
 - Ctrl+C stops the server. `serve_forever(poll_interval=0.5)` lets the interrupt through on
   Windows too.
 
@@ -808,9 +805,8 @@ as labelled boxes by design (`LABELLED_BOX_TYPES`). No golden SVG contains "Carb
 - `.layout.json` dropped; `--no-cache` is a no-op.
 - Server security:
   - 127.0.0.1 only, with Host, Origin and Sec-Fetch-Site checks;
-  - a per-launch token on every API call, in the URL fragment, or in the query string where
-    Windows loses the fragment; either way it moves to `sessionStorage` and is stripped from the
-    address bar;
+  - a per-launch token on every API call, carried in the URL fragment on every platform, moved
+    to `sessionStorage` and stripped from the address bar (ADR 0013, updated after approval);
   - static allowlist, size checks before reading, CSP;
   - every check tested.
 - Live preview at 400 ms with sequence numbers. It switches to a manual Render button when a
@@ -832,15 +828,15 @@ as labelled boxes by design (`LABELLED_BOX_TYPES`). No golden SVG contains "Carb
   renders draw CC0 icons only.
 
 ### Open
-- **O-P3-5** Manual check on Windows: does the URL fragment survive `webbrowser.open` with the
-  common default browsers? The result decides whether Windows launches use the fragment or the
-  query fallback (4.3). Phase 4, on a Windows machine.
 - **O-P3-3** A bundled font for identical PNGs across systems (OFL licence category): not in v0.1.
   Revisit after user feedback.
 - From Phase 2, still open: O5 (PyPI name, licence; Phase 5) and O7 (wheel cap of 10 MB).
   Estimated wheel ≈ 1–2 MB.
 - Closed at approval: O-P3-1 (user icons folder), O-P3-2 (Playwright, dev only), O-P3-4
   (`rpds-py` accepted), O-P3-6 (WebKit, Chromium and Firefox in CI).
+- Closed after approval: O-P3-5 (2026-12-01). The fragment survived `webbrowser.open` on Windows
+  with Firefox, so it is used on all platforms and the query fallback is not built (ADR 0013).
+  Chrome and Edge as the Windows default are untested.
 
 ## 16. Changes at approval (2026-12-01)
 
@@ -857,3 +853,11 @@ as labelled boxes by design (`LABELLED_BOX_TYPES`). No golden SVG contains "Carb
 6. Token fallback decided: query string, moved to `sessionStorage` and stripped with
    `history.replaceState`. The manual check on Windows stays open (4.3, ADR 0003).
 7. Live preview switches to a manual Render button above about 2 s per render (5.3).
+
+## 17. After approval
+
+- 2026-12-01: O-P3-5 closed by a manual test on Windows. `webbrowser.open` kept the `#k=` token
+  fragment with Firefox as the default browser. The token stays in the fragment on all
+  platforms, and the query-string fallback (approval change 6) is not built unless a failure is
+  reported. The printed URL remains the manual fallback. Chrome and Edge as the Windows default
+  are untested. ADR 0013 supersedes the fallback part of ADR 0003.

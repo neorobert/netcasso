@@ -1,6 +1,7 @@
 # 0003: Local server: loopback, Host/Origin, token, allowlist, limits, one lock
 
-Status: accepted 2026-12-01 (Phase 3 approval).
+Status: accepted 2026-12-01 (Phase 3 approval). The token fallback in Consequences is superseded
+by [ADR 0013](0013-token-in-fragment-everywhere.md) (2026-12-01).
 
 ## Context
 The app handles pasted device output that may contain secrets. Any web page open in the same
