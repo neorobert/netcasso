@@ -91,7 +91,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 | ID | Area | Requirement and target | How it is checked |
 |---|---|---|---|
 | N-01 | Offline | Zero outbound (non-loopback) connections at runtime: server and served page alike. No CDN, web font or update check. All front-end assets ship in the package. | (a) Linux: run J1–J5 under `unshare -rn` (loopback only); everything works. (b) An automated test makes non-loopback `socket.connect` fail and drives the CLI and server. (c) The page sends a Content-Security-Policy that allows only its own origin, and the browser dev-tools network tab shows only 127.0.0.1 during J1–J5. |
-| N-02 | Network exposure (must) | The server listens on 127.0.0.1 only, never 0.0.0.0 or `::`. Requests with a foreign `Host` or `Origin` are refused, so another web page open in the same browser cannot use the app (DNS rebinding, CSRF). | `ss -ltnp` shows only `127.0.0.1:<port>`. `curl -H 'Host: attacker.example' …` gets 4xx. A POST with `Origin: http://attacker.example` gets 403. |
+| N-02 | Network exposure (must) | The server listens on 127.0.0.1 only, never 0.0.0.0 or `::`. Requests with a foreign `Host` or `Origin` are refused, so another web page open in the same browser cannot use the app (DNS rebinding, CSRF). Every API call must carry a random per-launch token, and static files are served only from an allowlist of packaged files (added in Phase 3, ADR 0003). | `ss -ltnp` shows only `127.0.0.1:<port>`. `curl -H 'Host: attacker.example' …` gets 4xx. A POST with `Origin: http://attacker.example` gets 403. An API call without the token, or with a wrong one, gets 401. `GET /../pyproject.toml` gets 404. |
 | N-03 | Privacy | Input is kept in memory only. Nothing is written to disk except files the user downloads: no temp files, no `.layout.json`, no cache. Logs never contain input content (method, path, status and timing only, with no query strings or bodies). Error messages and tracebacks shown or logged carry no input content. | Put a canary string (`CANARY-7f3a`) in a hostname, an address comment and a config line. Run J1–J5 and trigger a validation error and an import error. Then `grep -r CANARY-7f3a` over the console output, `$HOME`, `$TMPDIR` and the package dir: 0 hits apart from downloaded files. |
 | N-04 | Platforms | Windows 10/11, macOS (latest major version only), Ubuntu LTS (22.04 and 24.04). Browsers: current Firefox, Chrome/Edge, Safari (PNG in Safari is a should, R-30). | CI runs the test suite on all three OSes. A manual smoke test of J1 and J4 per browser before each release. |
 | N-05 | Install | One command: `pipx install <package>`. Pure-Python wheel: no compiler, no Node.js, no browser download. Wheel under 10 MB. Clean machine to first diagram in under 5 minutes (Phase 1 measure), including Ubuntu 22.04 with its stock Python 3.10. | CI job per OS: fresh runner → `pipx install` from the built wheel → `netcasso render` an example. Time it. Check the wheel size in CI. |
@@ -136,13 +136,13 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 - Phase 1: approved; Q1 and Q4 closed with pointers to m0; Q3 = stateless.
 
 ### Open
-- **O1** How the app renders without process start-up per edit (N-07, R-10): **depends on P3**.
-- **O2** PNG rasterisation in the browser vs a server-side path (R-14): **depends on P3**.
-- **O3** How the byline date is fixed for reproducible output (N-08): **depends on P3**.
+- **O1** How the app renders without process start-up per edit (N-07, R-10): **depends on P3**. → Closed by [Phase 3](phase-3-architecture.md), section 4.2.
+- **O2** PNG rasterisation in the browser vs a server-side path (R-14): **depends on P3**. → Closed by [Phase 3](phase-3-architecture.md), section 6.
+- **O3** How the byline date is fixed for reproducible output (N-08): **depends on P3**. → Closed by [Phase 3](phase-3-architecture.md), section 7.
 - **O4** How comments and key order survive UI changes, or whether the warning fallback is
-  used (R-05): **depends on P3**.
+  used (R-05): **depends on P3**. → Closed by [Phase 3](phase-3-architecture.md), section 8.
 - **O5** Package name on PyPI (Phase 1 Q5) and the project licence: Phase 5.
-- **O6** Whether the skill ships from this repo (Phase 1 Q2): Phase 3.
+- **O6** Whether the skill ships from this repo (Phase 1 Q2): Phase 3. → Closed by [Phase 3](phase-3-architecture.md), section 11.
 - **O7** Wheel size cap of 10 MB (N-05) is still a proposal.
 
 ## 6. Changes at approval (2026-12-01)

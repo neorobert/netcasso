@@ -66,7 +66,7 @@ Does not:
 ## Open questions
 
 1. ~~Repo access~~ Closed: repo bootstrapped clean in m0 (`m0-bootstrap`, commits 8755d40..770d432); GitHub remote added later, private until Phase 5.
-2. Does the Claude skill keep shipping from the same repo as the app? (Phase 3.)
+2. ~~Does the Claude skill keep shipping from the same repo as the app?~~ Decided in [Phase 3](phase-3-architecture.md) (proposed): one repo; the skill is built from the package (ADR 0010).
 3. ~~Stateless or workspace folder?~~ Decided: stateless for v0.1 (files in, files out; nothing stored between sessions).
 4. ~~Vendor product names in examples and fixtures~~ Closed by the m0 data audit: see [data-audit.md](data-audit.md) and the fixture exception in CLAUDE.md.
 5. Is `netcasso` free on PyPI, and are the success targets above the right order of magnitude?
