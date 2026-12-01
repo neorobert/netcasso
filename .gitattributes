@@ -1,0 +1,3 @@
+* text=auto eol=lf
+tests/golden/** -text
+skill/netcasso/examples/import/**/*.txt -text
