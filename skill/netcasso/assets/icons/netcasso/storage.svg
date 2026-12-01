@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Storage</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="10" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="12" y="12.5" width="40" height="9" rx="3" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="45" cy="17.0" r="2" fill="#FFFFFF"/>
+<rect x="12" y="27.5" width="40" height="9" rx="3" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="45" cy="32.0" r="2" fill="#FFFFFF"/>
+<rect x="12" y="42.5" width="40" height="9" rx="3" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="45" cy="47.0" r="2" fill="#FFFFFF"/>
+</svg>

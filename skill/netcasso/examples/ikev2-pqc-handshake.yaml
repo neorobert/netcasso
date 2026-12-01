@@ -1,0 +1,33 @@
+netcasso: 1
+meta:
+  title: IKEv2 with a post-quantum key exchange
+  subtitle: Hybrid ECDH + ML-KEM-768 via IKE_INTERMEDIATE (RFC 9370)
+  theme: dark
+layout:
+  style: manual
+nodes:
+  - { id: site-a, type: vpn-gateway, label: GW-A, sublabel: 2001:db8:a::1, pos: [2, 4] }
+  - { id: wan, type: internet, label: Internet, pos: [8, 4] }
+  - { id: site-b, type: vpn-gateway, label: GW-B, sublabel: 2001:db8:b::1, pos: [14, 4] }
+links:
+  - { id: l-a-wan, a: { node: site-a }, b: { node: wan }, kind: wan }
+  - { id: l-wan-b, a: { node: wan }, b: { node: site-b }, kind: wan }
+  - { id: t-ipsec, a: { node: site-a }, b: { node: site-b }, kind: tunnel, tunnel: { type: ipsec, over: [l-a-wan, l-wan-b] } }
+flows:
+  - id: f-ike
+    label: IKEv2 exchange
+    plane: control
+    kind: handshake
+    color: violet
+    messages:
+      - { from: site-a, to: site-b, label: "IKE_SA_INIT (KE: ECDH x25519, ADDKE1: ML-KEM-768)" }
+      - { from: site-b, to: site-a, label: "IKE_SA_INIT response" }
+      - { from: site-a, to: site-b, label: "IKE_INTERMEDIATE (ML-KEM encaps key)" }
+      - { from: site-b, to: site-a, label: "IKE_INTERMEDIATE (ML-KEM ciphertext)" }
+      - { from: site-a, to: site-b, label: "IKE_AUTH" }
+      - { from: site-b, to: site-a, label: "IKE_AUTH response — Child SA up" }
+  - { id: f-esp, label: ESP traffic, plane: data, kind: stream, color: blue, path: [site-a, wan, site-b] }
+scenes:
+  - { id: handshake, caption: "Hybrid key exchange", duration: 8, flows: [f-ike] }
+  - { id: tunnel-up, caption: "Tunnel up — ESP protected with hybrid-derived keys", duration: 4, flows: [f-esp] }
+outputs: [anim-svg]

@@ -1,0 +1,64 @@
+# Spine-leaf VXLAN EVPN fabric. Pattern to copy for any DC fabric:
+# - layout spine-leaf, tiers [spine, leaf, hosts]; nodes with tier: border are placed right of the leaves
+# - interface names on EVERY fabric link (spine side Eth1/n, leaf side uplinks Eth1/49-50)
+# - one annotation for the overlay (VNIs/VRFs), one short design note
+netcasso: 1
+meta:
+  title: VXLAN EVPN fabric — 2 spines, 4 leaves, 2 border leaves
+  subtitle: OSPF underlay, iBGP EVPN overlay (spines as route reflectors), vPC leaf pairs
+  canvas: "16:9"
+layout:
+  style: spine-leaf
+  tiers: [spine, leaf, hosts]   # tier: border on a node = border leaf, placed right of the leaves
+groups:
+  - { id: vpc-a, label: vPC pair A, kind: ha }
+  - { id: vpc-b, label: vPC pair B, kind: ha }
+  - { id: vpc-bl, label: Border leaves, kind: ha }
+nodes:
+  - { id: spine-1, type: switch-l3, label: SPINE-01, sublabel: "Lo0 10.0.0.1 (RR)", tier: spine }
+  - { id: spine-2, type: switch-l3, label: SPINE-02, sublabel: "Lo0 10.0.0.2 (RR)", tier: spine }
+  - { id: leaf-1, type: switch-l3, label: LEAF-01, sublabel: "VTEP 10.0.1.12", tier: leaf, group: vpc-a, ha: { group: vpc-a, role: primary } }
+  - { id: leaf-2, type: switch-l3, label: LEAF-02, sublabel: "VTEP 10.0.1.12", tier: leaf, group: vpc-a, ha: { group: vpc-a, role: secondary } }
+  - { id: leaf-3, type: switch-l3, label: LEAF-03, sublabel: "VTEP 10.0.1.34", tier: leaf, group: vpc-b, ha: { group: vpc-b, role: primary } }
+  - { id: leaf-4, type: switch-l3, label: LEAF-04, sublabel: "VTEP 10.0.1.34", tier: leaf, group: vpc-b, ha: { group: vpc-b, role: secondary } }
+  - { id: bl-1, type: switch-l3, label: BL-01, sublabel: "VTEP 10.0.1.56", tier: border, group: vpc-bl, ha: { group: vpc-bl, role: primary } }
+  - { id: bl-2, type: switch-l3, label: BL-02, sublabel: "VTEP 10.0.1.56", tier: border, group: vpc-bl, ha: { group: vpc-bl, role: secondary } }
+  - { id: srv-1, type: server, label: SRV-01, sublabel: VLAN 10, tier: hosts }
+  - { id: srv-2, type: server, label: SRV-02, sublabel: VLAN 20, tier: hosts }
+  - { id: edge, type: router, label: EDGE-RTR, sublabel: VRF-lite, tier: hosts }
+links:
+  # underlay: every leaf to every spine, interface names on both ends
+  - { id: s1-l1, a: { node: spine-1, port: Eth1/1 }, b: { node: leaf-1, port: Eth1/49 }, kind: physical }
+  - { id: s1-l2, a: { node: spine-1, port: Eth1/2 }, b: { node: leaf-2, port: Eth1/49 }, kind: physical }
+  - { id: s1-l3, a: { node: spine-1, port: Eth1/3 }, b: { node: leaf-3, port: Eth1/49 }, kind: physical }
+  - { id: s1-l4, a: { node: spine-1, port: Eth1/4 }, b: { node: leaf-4, port: Eth1/49 }, kind: physical }
+  - { id: s1-b1, a: { node: spine-1, port: Eth1/5 }, b: { node: bl-1, port: Eth1/49 }, kind: physical }
+  - { id: s1-b2, a: { node: spine-1, port: Eth1/6 }, b: { node: bl-2, port: Eth1/49 }, kind: physical }
+  - { id: s2-l1, a: { node: spine-2, port: Eth1/1 }, b: { node: leaf-1, port: Eth1/50 }, kind: physical }
+  - { id: s2-l2, a: { node: spine-2, port: Eth1/2 }, b: { node: leaf-2, port: Eth1/50 }, kind: physical }
+  - { id: s2-l3, a: { node: spine-2, port: Eth1/3 }, b: { node: leaf-3, port: Eth1/50 }, kind: physical }
+  - { id: s2-l4, a: { node: spine-2, port: Eth1/4 }, b: { node: leaf-4, port: Eth1/50 }, kind: physical }
+  - { id: s2-b1, a: { node: spine-2, port: Eth1/5 }, b: { node: bl-1, port: Eth1/50 }, kind: physical }
+  - { id: s2-b2, a: { node: spine-2, port: Eth1/6 }, b: { node: bl-2, port: Eth1/50 }, kind: physical }
+  # vPC peer-links
+  - { id: pl-a, a: { node: leaf-1, port: Po1 }, b: { node: leaf-2, port: Po1 }, kind: vpc-peer, members: 2 }
+  - { id: pl-b, a: { node: leaf-3, port: Po1 }, b: { node: leaf-4, port: Po1 }, kind: vpc-peer, members: 2 }
+  - { id: pl-bl, a: { node: bl-1, port: Po1 }, b: { node: bl-2, port: Po1 }, kind: vpc-peer, members: 2 }
+  # dual-homed servers and the edge
+  - { id: h1a, a: { node: leaf-1, port: Eth1/10 }, b: { node: srv-1 }, kind: physical, speed: 25G }
+  - { id: h1b, a: { node: leaf-2, port: Eth1/10 }, b: { node: srv-1 }, kind: physical, speed: 25G }
+  - { id: h2a, a: { node: leaf-3, port: Eth1/10 }, b: { node: srv-2 }, kind: physical, speed: 25G }
+  - { id: h2b, a: { node: leaf-4, port: Eth1/10 }, b: { node: srv-2 }, kind: physical, speed: 25G }
+  - { id: e1, a: { node: bl-1, port: Eth1/47 }, b: { node: edge }, kind: physical, speed: 10G }
+  - { id: e2, a: { node: bl-2, port: Eth1/47 }, b: { node: edge }, kind: physical, speed: 10G }
+annotations:
+  - id: vni
+    kind: table
+    title: Overlay (tenant VRF PROD)
+    header: [VLAN, VNI, Gateway]
+    rows: [[10, 10010, 10.10.10.1/24], [20, 10020, 10.10.20.1/24], ["L3", 50001, "VRF PROD"]]
+  - id: design
+    kind: note
+    title: Design
+    text: "Underlay OSPF over /31 links, every leaf to both spines. Overlay iBGP EVPN AS 65001, spines are route reflectors (no VTEP). Each vPC pair shares an anycast VTEP; distributed anycast gateway, symmetric IRB. Border leaves peer with the edge over VRF-lite."
+    width: 380

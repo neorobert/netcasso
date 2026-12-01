@@ -1,0 +1,4 @@
+PyYAML>=6.0
+jsonschema>=3.2
+# optional: PNG/PDF export and visual checks (scripts/export.py)
+playwright>=1.40

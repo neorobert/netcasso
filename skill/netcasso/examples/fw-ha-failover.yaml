@@ -1,0 +1,32 @@
+netcasso: 1
+meta:
+  title: Edge firewall HA — active-passive failover
+  subtitle: Fortinet active-passive cluster, monitored port failure
+  theme: light
+  canvas: "16:9"
+layout:
+  style: hierarchical
+  tiers: [internet, edge, core, access]
+groups:
+  - { id: fw-ha, label: HA cluster, kind: ha, color: slate }
+nodes:
+  - { id: isp, type: isp, label: ISP, tier: internet }
+  - { id: fw-a, type: firewall, label: FW-A, sublabel: 10.10.0.1, vendor: fortinet, tier: edge, group: fw-ha, ha: { group: fw-ha, role: primary } }
+  - { id: fw-b, type: firewall, label: FW-B, sublabel: 10.10.0.2, vendor: fortinet, tier: edge, group: fw-ha, ha: { group: fw-ha, role: secondary } }
+  - { id: core-1, type: switch-l3, label: CORE-01, tier: core }
+  - { id: user-1, type: pc, label: Users, tier: access }
+links:
+  - { id: l-isp-a, a: { node: isp }, b: { node: fw-a, port: port1 }, kind: wan }
+  - { id: l-isp-b, a: { node: isp }, b: { node: fw-b, port: port1 }, kind: wan }
+  - { id: l-hb, a: { node: fw-a, port: ha1 }, b: { node: fw-b, port: ha1 }, kind: ha-heartbeat }
+  - { id: l-a-core, a: { node: fw-a, port: port3 }, b: { node: core-1, port: Eth1/1 }, kind: physical, speed: 10G }
+  - { id: l-b-core, a: { node: fw-b, port: port3 }, b: { node: core-1, port: Eth1/2 }, kind: physical, speed: 10G }
+  - { id: l-core-user, a: { node: core-1 }, b: { node: user-1 }, kind: physical }
+flows:
+  - { id: f-via-a, label: User → Internet, plane: data, kind: packet, color: blue, path: [user-1, core-1, fw-a, isp] }
+  - { id: f-via-b, label: User → Internet, plane: data, kind: packet, color: blue, path: [user-1, core-1, fw-b, isp] }
+scenes:
+  - { id: normal, caption: "Normal: FW-A active, FW-B standby", duration: 4, flows: [f-via-a], changes: [{ target: fw-a, state: active }, { target: fw-b, state: standby }] }
+  - { id: failure, caption: "port1 on FW-A goes down — monitored interface fails", duration: 3, changes: [{ target: l-isp-a, state: cut }, { target: fw-a, state: degraded }] }
+  - { id: failover, caption: "FW-B takes over, sessions resume", duration: 4, flows: [f-via-b], changes: [{ target: fw-b, state: active }, { target: fw-a, state: standby }] }
+outputs: [anim-svg, drawio]

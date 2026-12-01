@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>AAA / RADIUS / TACACS+</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="10" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<g transform="rotate(-35 32 32)">
+<circle cx="21" cy="32" r="8.5" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M29.5,32 L53,32 M44,32 L44,40 M50.5,32 L50.5,38" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

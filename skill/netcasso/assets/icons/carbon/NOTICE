@@ -1,0 +1,5 @@
+Icons in this folder are from the IBM Carbon Design System icon library
+(https://github.com/carbon-design-system/carbon/tree/main/packages/icons),
+Copyright IBM Corp., licensed under the Apache License, Version 2.0 (see LICENSE).
+Exported via the @iconify-json/carbon package. Modifications: wrapped each icon in a
+standalone <svg> with a 64 px default size and a default colour (#1F2933).

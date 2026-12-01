@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Radio tower</title>
+<path d="M20,61 L29,13 M44,61 L35,13" fill="none" stroke="currentColor" stroke-width="2.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20.00,61 L41.75,49 M44.00,61 L22.25,49" fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M22.25,49 L39.50,37 M41.75,49 L24.50,37" fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24.50,37 L37.25,25 M39.50,37 L26.75,25" fill="none" stroke="currentColor" stroke-width="1.87" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M22.25,49 L41.75,49" fill="none" stroke="currentColor" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24.50,37 L39.50,37" fill="none" stroke="currentColor" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26.75,25 L37.25,25" fill="none" stroke="currentColor" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M27,13 L37,13 M32,13 L32,4" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="23" y="5" width="4.5" height="11" rx="1.2" fill="currentColor"/>
+<rect x="36.5" y="5" width="4.5" height="11" rx="1.2" fill="currentColor"/>
+<path d="M42.24,2.50 A13,13 0 0 1 42.24,18.50" fill="none" stroke="currentColor" stroke-width="2.38" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21.76,18.50 A13,13 0 0 1 21.76,2.50" fill="none" stroke="currentColor" stroke-width="2.38" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46.97,-1.20 A19,19 0 0 1 46.97,22.20" fill="none" stroke="currentColor" stroke-width="2.38" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M17.03,22.20 A19,19 0 0 1 17.03,-1.20" fill="none" stroke="currentColor" stroke-width="2.38" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

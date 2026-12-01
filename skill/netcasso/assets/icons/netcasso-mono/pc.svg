@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Workstation</title>
+<rect x="4" y="7" width="56" height="40" rx="5" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<rect x="9" y="12" width="46" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M27,47 L37,47 L39,54 L25,54 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<rect x="16" y="54" width="32" height="5" rx="2.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,4 @@
+<AGG-1>display lldp neighbor brief
+Local Intf       Neighbor Dev             Neighbor Intf             Exptime(s)
+XGE0/0/1         SPINE1                   Ethernet4                 101
+GE0/0/10         ACC-7                    GE0/0/24                  98

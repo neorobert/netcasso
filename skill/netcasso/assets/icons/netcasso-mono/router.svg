@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Router</title>
+<circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M32.00,25.00 L32.00,17.50" fill="none" stroke="currentColor" stroke-width="3.57" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32.00,11.00 L37.50,18.50 L26.50,18.50 Z" stroke-linejoin="round" fill="currentColor"/>
+<path d="M39.00,32.00 L46.50,32.00" fill="none" stroke="currentColor" stroke-width="3.57" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M53.00,32.00 L45.50,37.50 L45.50,26.50 Z" stroke-linejoin="round" fill="currentColor"/>
+<path d="M32.00,39.00 L32.00,46.50" fill="none" stroke="currentColor" stroke-width="3.57" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32.00,53.00 L26.50,45.50 L37.50,45.50 Z" stroke-linejoin="round" fill="currentColor"/>
+<path d="M25.00,32.00 L17.50,32.00" fill="none" stroke="currentColor" stroke-width="3.57" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.00,32.00 L18.50,26.50 L18.50,37.50 Z" stroke-linejoin="round" fill="currentColor"/>
+</svg>

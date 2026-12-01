@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Satellite</title>
+<g transform="rotate(-25 32 32)">
+<rect x="26" y="22" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<rect x="4" y="26" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M10,26 L10,38 M16,26 L16,38 M4,32 L22,32" fill="none" stroke="currentColor" stroke-width="1.36" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="42" y="26" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M48,26 L48,38 M54,26 L54,38 M42,32 L60,32" fill="none" stroke="currentColor" stroke-width="1.36" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M22,32 L26,32 M38,32 L42,32 M32,42 L32,47" fill="none" stroke="currentColor" stroke-width="2.04" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26.5,47 Q32,52.5 37.5,47" fill="none" stroke="currentColor" stroke-width="2.21" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

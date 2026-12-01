@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>VPN gateway</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><circle cx="32" cy="32" r="28" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M24.5,30 L24.5,24.5 A7.5,7.5 0 0 1 39.5,24.5 L39.5,30" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="19" y="29" width="26" height="19" rx="4" fill="#FFFFFF"/>
+<circle cx="32" cy="36.5" r="3" fill="#17619A"/>
+<rect x="30.6" y="37" width="2.8" height="6.5" rx="1.2" fill="#17619A"/>
+</svg>

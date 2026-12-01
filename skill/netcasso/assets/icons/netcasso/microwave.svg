@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Microwave radio</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><ellipse cx="24" cy="27" rx="11" ry="21" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<ellipse cx="26.5" cy="27" rx="5.5" ry="12" fill="#4A9AD4" stroke="#0F4A73" stroke-width="1.6"/>
+<path d="M26,27 L45,27" fill="none" stroke="#1F78B4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="47" cy="27" r="3.6" fill="#1F78B4"/>
+<path d="M20,47 L16,60 M8,60 L30,60" fill="none" stroke="#1F78B4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M53.13,21.86 A8,8 0 0 1 53.13,32.14" fill="none" stroke="#1F78B4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M57.34,18.32 A13.5,13.5 0 0 1 57.34,35.68" fill="none" stroke="#1F78B4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,675 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Netcasso topology spec v1",
+  "type": "object",
+  "required": [
+    "netcasso",
+    "meta",
+    "nodes"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^([a-z]+|#[0-9A-Fa-f]{6})$"
+    },
+    "nodeType": {
+      "enum": [
+        "router",
+        "switch-l2",
+        "switch-l3",
+        "firewall",
+        "load-balancer",
+        "server",
+        "vm",
+        "container",
+        "storage",
+        "database",
+        "wlc",
+        "ap",
+        "cloud",
+        "internet",
+        "isp",
+        "vpn-gateway",
+        "dns",
+        "dhcp",
+        "aaa",
+        "siem",
+        "log-collector",
+        "user",
+        "pc",
+        "phone",
+        "iot",
+        "enodeb",
+        "gnodeb",
+        "rru",
+        "bbu",
+        "du",
+        "cu",
+        "amf",
+        "smf",
+        "upf",
+        "mme",
+        "sgw",
+        "pgw",
+        "microwave",
+        "vsat",
+        "satellite",
+        "tower",
+        "fex",
+        "generic"
+      ]
+    },
+    "endpoint": {
+      "type": "object",
+      "required": [
+        "node"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "$ref": "#/definitions/id"
+        },
+        "port": {
+          "type": "string"
+        }
+      }
+    },
+    "change": {
+      "type": "object",
+      "required": [
+        "target",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "$ref": "#/definitions/id"
+        },
+        "state": {
+          "enum": [
+            "up",
+            "down",
+            "degraded",
+            "active",
+            "standby",
+            "cut",
+            "blocked"
+          ]
+        }
+      }
+    }
+  },
+  "properties": {
+    "netcasso": {
+      "const": 1
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "theme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "canvas": {
+          "enum": [
+            "16:9",
+            "A4-landscape",
+            "A3-landscape",
+            "A4-portrait"
+          ]
+        },
+        "legend": {
+          "type": "boolean"
+        },
+        "labels": {
+          "enum": [
+            "hostname",
+            "hostname+ip",
+            "full"
+          ]
+        },
+        "icons": {
+          "enum": [
+            "netcasso",
+            "netcasso-mono",
+            "netcasso-glass",
+            "netcasso-neon",
+            "carbon",
+            "generic",
+            "generic-color",
+            "cisco",
+            "cisco-bw",
+            "fortinet",
+            "juniper",
+            "arista",
+            "f5",
+            "viptela",
+            "cumulus",
+            "ubiquiti",
+            "frr",
+            "vmware",
+            "opengear",
+            "palo-alto"
+          ]
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {
+          "enum": [
+            "hierarchical",
+            "spine-leaf",
+            "hub-spoke",
+            "ring",
+            "mesh",
+            "zones",
+            "manual"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "TB",
+            "LR"
+          ]
+        },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "link_routing": {
+          "enum": [
+            "straight",
+            "orthogonal"
+          ]
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "zone",
+              "site",
+              "datacenter",
+              "rack",
+              "vlan",
+              "vrf",
+              "slice",
+              "region",
+              "cloud",
+              "ha"
+            ]
+          },
+          "parent": {
+            "$ref": "#/definitions/id"
+          },
+          "color": {
+            "$ref": "#/definitions/color"
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "type": {
+            "$ref": "#/definitions/nodeType"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sublabel": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/definitions/id"
+          },
+          "ha": {
+            "type": "object",
+            "required": [
+              "group",
+              "role"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "group": {
+                "$ref": "#/definitions/id"
+              },
+              "role": {
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "active",
+                  "standby",
+                  "member"
+                ]
+              }
+            }
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "notes": {
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "small",
+              "normal",
+              "large",
+              "xl"
+            ]
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "a",
+          "b",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "a": {
+            "$ref": "#/definitions/endpoint"
+          },
+          "b": {
+            "$ref": "#/definitions/endpoint"
+          },
+          "kind": {
+            "enum": [
+              "physical",
+              "lag",
+              "vpc-peer",
+              "vpc-keepalive",
+              "ha-heartbeat",
+              "tunnel",
+              "wireless",
+              "wan",
+              "logical",
+              "mgmt"
+            ]
+          },
+          "medium": {
+            "enum": [
+              "fiber",
+              "copper",
+              "dac",
+              "microwave",
+              "satellite",
+              "radio",
+              "virtual"
+            ]
+          },
+          "speed": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "members": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "vlan": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4094
+            }
+          },
+          "color": {
+            "$ref": "#/definitions/color"
+          },
+          "tunnel": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "ipsec",
+                  "gre",
+                  "vxlan",
+                  "wireguard",
+                  "mpls-lsp"
+                ]
+              },
+              "over": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/id"
+                }
+              }
+            }
+          },
+          "label_pos": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 0.9,
+            "description": "where the mid-link text sits along the link (0.5 = middle); omitted = automatic"
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "label": {
+            "type": "string"
+          },
+          "plane": {
+            "enum": [
+              "data",
+              "control",
+              "mgmt"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "packet",
+              "stream",
+              "handshake"
+            ]
+          },
+          "color": {
+            "$ref": "#/definitions/color"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/id"
+            },
+            "minItems": 2
+          },
+          "messages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "$ref": "#/definitions/id"
+                },
+                "to": {
+                  "$ref": "#/definitions/id"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0
+          },
+          "action": {
+            "enum": [
+              "deliver",
+              "drop"
+            ]
+          },
+          "nat": {
+            "type": "object",
+            "required": [
+              "at",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "at": {
+                "$ref": "#/definitions/id"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/id"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/change"
+            }
+          },
+          "highlight": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "note",
+                "row"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "note": {
+                  "$ref": "#/definitions/id"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "svg",
+          "anim-svg",
+          "drawio",
+          "png",
+          "pdf"
+        ]
+      }
+    },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "kind": {
+            "enum": [
+              "note",
+              "table"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "header": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          },
+          "highlight": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "at": {
+            "$ref": "#/definitions/id"
+          },
+          "side": {
+            "enum": [
+              "right",
+              "left",
+              "above",
+              "below"
+            ]
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "color": {
+            "$ref": "#/definitions/color"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 120
+          }
+        }
+      }
+    }
+  }
+}

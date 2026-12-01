@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: netcasso-spine-leaf
+expected_outcome: |
+  spine-leaf layout; full mesh spine-leaf links; border leaves on the right; Interface names appear on spine-leaf link ends; An annotation (table or note) explains the overlay (VNIs/EVPN) or the addressing; Hostname labels render at 15 px or more at 1:1 (canvas not shrunk to fit)

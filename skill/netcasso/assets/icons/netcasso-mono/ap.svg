@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Wireless access point</title>
+<circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M27.05,37.05 A7,7 0 0 1 36.95,37.05" fill="none" stroke="currentColor" stroke-width="3.57" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M22.10,32.10 A14,14 0 0 1 41.90,32.10" fill="none" stroke="currentColor" stroke-width="3.57" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M17.15,27.15 A21,21 0 0 1 46.85,27.15" fill="none" stroke="currentColor" stroke-width="3.57" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="32" cy="42" r="3.4" fill="currentColor"/>
+</svg>

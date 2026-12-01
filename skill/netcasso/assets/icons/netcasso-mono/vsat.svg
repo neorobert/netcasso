@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>VSAT terminal</title>
+<g transform="rotate(-40 30 30)">
+<ellipse cx="24" cy="27" rx="11" ry="21" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cx="26.5" cy="27" rx="5.5" ry="12" fill="none" stroke="currentColor" stroke-width="3"/>
+<path d="M26,27 L45,27" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="47" cy="27" r="3.6" fill="currentColor"/>
+</g>
+<path d="M24,44 L21,58 M10,59 L34,59" fill="none" stroke="currentColor" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46.70,7.03 A8,8 0 0 1 53.97,14.30" fill="none" stroke="currentColor" stroke-width="2.21" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M47.18,1.55 A13.5,13.5 0 0 1 59.45,13.82" fill="none" stroke="currentColor" stroke-width="2.21" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

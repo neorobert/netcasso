@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: netcasso-drawio-edit
+expected_outcome: |
+  .drawio output; groups as containers; one page per scene if scenes exist; Node labels are 15 px or more in the .drawio file; Device names are generic placeholders and the reply offers to use the team's real names; Only the .drawio and its spec are delivered (other formats offered, not produced)

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 64" width="48" height="64">
+<title>Virtual machine</title>
+<rect x="5" y="3" width="38" height="58" rx="6" fill="#EAF3FB" stroke="#1F78B4" stroke-width="2.6" stroke-dasharray="6 4" stroke-linejoin="round"/>
+<path d="M11,15 L28,15" fill="none" stroke="#1F78B4" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="35" cy="15" r="2.6" fill="#1F78B4"/>
+<path d="M11,27 L28,27" fill="none" stroke="#1F78B4" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="35" cy="27" r="2.6" fill="#1F78B4"/>
+<path d="M11,39 L28,39" fill="none" stroke="#1F78B4" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="35" cy="39" r="2.6" fill="#1F78B4"/>
+<path d="M11,51 L37,51" fill="none" stroke="#1F78B4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

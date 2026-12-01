@@ -1,0 +1,108 @@
+netcasso: 1
+meta:
+  title: 'Edge: Fortinet HA pair with Cisco LAN switches'
+  canvas: '16:9'
+  subtitle: 'Vendors from the vendor field and from labels: Fortinet firewalls, Cisco switches'
+layout:
+  style: hierarchical
+  tiers:
+  - internet
+  - edge
+  - lan
+groups:
+- id: fw-ha
+  label: Firewall HA
+  kind: ha
+nodes:
+- id: isp
+  type: isp
+  label: ISP
+  tier: internet
+- id: fw-a
+  type: firewall
+  label: FW-A
+  vendor: fortinet
+  tier: edge
+  group: fw-ha
+  ha:
+    group: fw-ha
+    role: primary
+- id: fw-b
+  type: firewall
+  label: FW-B
+  vendor: fortinet
+  tier: edge
+  group: fw-ha
+  ha:
+    group: fw-ha
+    role: secondary
+- id: sw-1
+  type: switch-l3
+  label: LAN-SW-01
+  vendor: cisco
+  tier: lan
+- id: sw-2
+  type: switch-l3
+  label: LAN-SW-02
+  vendor: cisco
+  tier: lan
+- id: srv
+  type: server
+  label: SRV-01
+  tier: lan
+links:
+- id: l1
+  a:
+    node: isp
+  b:
+    node: fw-a
+    port: port1
+  kind: wan
+- id: l2
+  a:
+    node: isp
+  b:
+    node: fw-b
+    port: port1
+  kind: wan
+- id: hb
+  a:
+    node: fw-a
+    port: ha1
+  b:
+    node: fw-b
+    port: ha1
+  kind: ha-heartbeat
+- id: l3
+  a:
+    node: fw-a
+    port: port3
+  b:
+    node: sw-1
+    port: Te1/1/1
+  kind: physical
+- id: l4
+  a:
+    node: fw-b
+    port: port3
+  b:
+    node: sw-2
+    port: Te1/1/1
+  kind: physical
+- id: l5
+  a:
+    node: sw-1
+    port: Te1/1/4
+  b:
+    node: sw-2
+    port: Te1/1/4
+  kind: lag
+  members: 2
+- id: l6
+  a:
+    node: sw-1
+    port: Gi1/0/10
+  b:
+    node: srv
+    port: eth0
+  kind: physical

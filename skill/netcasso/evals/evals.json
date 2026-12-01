@@ -1,0 +1,15 @@
+{
+  "skill": "netcasso",
+  "cases": [
+    { "id": "fw-ha-anim", "prompt": "Animate an active-passive Fortinet firewall HA failover when the WAN port of the primary dies.", "expect": ["spec validates", "HA pair side by side", "3 scenes: normal, failure, failover", "standby halo turns green", "anim-svg output"] },
+    { "id": "vpc-static", "prompt": "Draw our Cisco vPC pair with two FEX and a dual-homed server, with interface names.", "expect": ["peer-link double line", "keepalive dashed", "interface labels on link ends", "legend present"] },
+    { "id": "ike-pqc", "prompt": "Show step by step how IKEv2 negotiates a hybrid ML-KEM key exchange.", "expect": ["handshake flow with 6 messages", "step counter in caption", "control plane colour violet"] },
+    { "id": "spine-leaf", "prompt": "Diagram a 2-spine 4-leaf VXLAN EVPN fabric with border leaves.", "expect": ["spine-leaf layout", "full mesh spine-leaf links", "border leaves on the right"] },
+    { "id": "ran-core", "prompt": "Draw 4G RAN to EPC with eNodeBs over microwave backhaul.", "expect": ["LR layout RAN→transport→core", "microwave zig-zag", "S1 labels"] },
+    { "id": "slicing", "prompt": "Show three 5G network slices sharing the same RAN and UPFs, each in its own colour.", "expect": ["slice groups", "distinct slice colours", "legend lists slices"] },
+    { "id": "zones-policy", "prompt": "Animate a packet from the internet being dropped by the firewall policy, then an allowed one reaching the DMZ web server.", "expect": ["zones layout", "drop primitive (red ×)", "allowed path green arrival ring"] },
+    { "id": "drawio-edit", "prompt": "Give me an editable draw.io version of the campus network so my team can update it.", "expect": [".drawio output", "groups as containers", "one page per scene if scenes exist"] },
+    { "id": "no-trigger", "prompt": "Make a bar chart of monthly ticket volume.", "expect": ["netcasso does NOT trigger"] },
+    { "id": "icon-rule", "prompt": "Make the Cisco router icon red when it goes down.", "expect": ["icon not recoloured", "red halo/badge overlay used instead", "explains the no-alteration rule in one line"] }
+  ]
+}

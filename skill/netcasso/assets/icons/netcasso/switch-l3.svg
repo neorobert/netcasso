@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 56" width="88" height="56">
+<title>Layer 3 switch</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><rect x="2" y="8" width="84" height="40" rx="9" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M12.00,21.00 L43.50,21.00" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M50.00,21.00 L42.50,26.50 L42.50,15.50 Z" stroke-linejoin="round" fill="#FFFFFF"/>
+<path d="M50.00,35.00 L18.50,35.00" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12.00,35.00 L19.50,29.50 L19.50,40.50 Z" stroke-linejoin="round" fill="#FFFFFF"/>
+<circle cx="69" cy="28" r="13" fill="#FFFFFF"/>
+<path d="M62.30,23.00 L62.30,33.00 L67.30,33.00 M70.50,24.40 Q71.40,23.00 73.10,23.00 Q75.60,23.00 75.60,25.50 Q75.60,27.90 72.90,27.90 M72.90,27.90 Q75.90,27.90 75.90,30.40 Q75.90,33.00 73.10,33.00 Q71.30,33.00 70.30,31.60" fill="none" stroke="#17619A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>DNS server</title>
+<rect x="4" y="4" width="56" height="56" rx="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M15.90,22.00 L15.90,36.00 L19.26,36.00 Q24.02,36.00 24.02,29.00 Q24.02,22.00 19.26,22.00 Z M28.22,36.00 L28.22,22.00 L36.34,36.00 L36.34,22.00 M47.82,24.24 Q46.70,22.00 44.32,22.00 Q40.82,22.00 40.82,25.64 Q40.82,28.16 44.32,29.00 Q48.10,29.84 48.10,32.36 Q48.10,36.00 44.32,36.00 Q41.80,36.00 40.54,33.76" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M17,45 L47,45" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

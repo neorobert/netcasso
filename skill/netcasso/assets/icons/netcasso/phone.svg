@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 64" width="40" height="64">
+<title>Mobile phone / UE</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><rect x="4" y="2" width="32" height="60" rx="7" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="8" y="10" width="24" height="40" rx="2" fill="#EAF3FB"/>
+<path d="M16,6 L24,6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="20" cy="56" r="2.6" fill="#FFFFFF"/>
+</svg>

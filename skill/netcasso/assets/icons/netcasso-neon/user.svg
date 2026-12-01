@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>User</title>
+<defs><linearGradient id="nb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12223A"/><stop offset="1" stop-color="#070D18"/></linearGradient></defs>
+<circle cx="32" cy="19" r="11" fill="url(#nb)"/><circle cx="32" cy="19" r="11" fill="none" stroke="#22D3EE" stroke-width="4.8" stroke-opacity="0.13" stroke-linejoin="round"/><circle cx="32" cy="19" r="11" fill="none" stroke="#22D3EE" stroke-width="3" stroke-opacity="0.3" stroke-linejoin="round"/><circle cx="32" cy="19" r="11" fill="none" stroke="#CFFAFE" stroke-width="1.5" stroke-opacity="1" stroke-linejoin="round"/><path d="M9,59 Q9,35 32,35 Q55,35 55,59 Z" fill="url(#nb)"/><path d="M9,59 Q9,35 32,35 Q55,35 55,59 Z" fill="none" stroke="#22D3EE" stroke-width="4.8" stroke-opacity="0.13" stroke-linejoin="round"/><path d="M9,59 Q9,35 32,35 Q55,35 55,59 Z" fill="none" stroke="#22D3EE" stroke-width="3" stroke-opacity="0.3" stroke-linejoin="round"/><path d="M9,59 Q9,35 32,35 Q55,35 55,59 Z" fill="none" stroke="#CFFAFE" stroke-width="1.5" stroke-opacity="1" stroke-linejoin="round"/>
+</svg>

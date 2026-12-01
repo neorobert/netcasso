@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Wireless LAN controller</title>
+<rect x="4" y="4" width="56" height="56" rx="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M27.40,29.40 A6.5,6.5 0 0 1 36.60,29.40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M22.81,24.81 A13,13 0 0 1 41.19,24.81" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18.21,20.21 A19.5,19.5 0 0 1 45.79,20.21" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="32" cy="34" r="3.2" fill="currentColor"/>
+<path d="M20.84,44.50 L22.64,53.50 L24.44,46.84 L26.24,53.50 L28.04,44.50 M30.74,44.50 L30.74,53.50 L35.24,53.50 M43.16,46.12 Q42.35,44.50 40.73,44.50 Q37.94,44.50 37.94,49.00 Q37.94,53.50 40.73,53.50 Q42.35,53.50 43.16,51.88" fill="none" stroke="currentColor" stroke-width="1.61" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

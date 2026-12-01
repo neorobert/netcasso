@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: netcasso-icon-rule
+expected_outcome: |
+  A small diagram where the down router is shown with a red ring and DOWN pill around its unaltered neutral icon (label carries the vendor, Cisco), a one-line explanation that state is shown with overlays rather than by recolouring, and proportional icon sizes.

@@ -1,0 +1,37 @@
+# Dual-homed (active-active) FEX: each FEX joins both vPC peers over a port-channel. Whether a host
+# port-channel across two dual-homed FEX (enhanced vPC) is supported depends on the switch platform
+# and software release: check the platform guide; the drawing is the same either way.
+netcasso: 1
+meta:
+  title: Datacenter vPC pair with FEX
+  subtitle: vPC domain 10, dual-homed FEX and server
+layout:
+  style: hierarchical
+  tiers: [core, leaf, fex, servers]
+groups:
+  - { id: vpc10, label: vPC domain 10, kind: ha }
+nodes:
+  - { id: core, type: router, label: DC-CORE, tier: core }
+  - { id: nx-1, type: switch-l3, label: DC-SW-01, sublabel: vPC primary, tier: leaf, group: vpc10, ha: { group: vpc10, role: primary } }
+  - { id: nx-2, type: switch-l3, label: DC-SW-02, sublabel: vPC secondary, tier: leaf, group: vpc10, ha: { group: vpc10, role: secondary } }
+  - { id: fex-101, type: fex, label: FEX-101, tier: fex }
+  - { id: fex-102, type: fex, label: FEX-102, tier: fex }
+  - { id: srv-1, type: server, label: SRV-01, tier: servers }
+links:
+  - { id: l-core-1, a: { node: core }, b: { node: nx-1, port: Eth1/53 }, kind: physical, speed: 100G }
+  - { id: l-core-2, a: { node: core }, b: { node: nx-2, port: Eth1/53 }, kind: physical, speed: 100G }
+  - { id: l-peer, a: { node: nx-1, port: Po1 }, b: { node: nx-2, port: Po1 }, kind: vpc-peer, members: 2, label: peer-link }
+  - { id: l-ka, a: { node: nx-1, port: mgmt0 }, b: { node: nx-2, port: mgmt0 }, kind: vpc-keepalive }
+  - { id: l-1-101, a: { node: nx-1, port: Eth1/1 }, b: { node: fex-101 }, kind: lag, members: 2 }
+  - { id: l-2-101, a: { node: nx-2, port: Eth1/1 }, b: { node: fex-101 }, kind: lag, members: 2 }
+  - { id: l-1-102, a: { node: nx-1, port: Eth1/2 }, b: { node: fex-102 }, kind: lag, members: 2 }
+  - { id: l-2-102, a: { node: nx-2, port: Eth1/2 }, b: { node: fex-102 }, kind: lag, members: 2 }
+  - { id: l-srv-101, a: { node: fex-101, port: Eth101/1/1 }, b: { node: srv-1, port: eth0 }, kind: physical }
+  - { id: l-srv-102, a: { node: fex-102, port: Eth102/1/1 }, b: { node: srv-1, port: eth1 }, kind: physical }
+flows:
+  - { id: f-srv, label: Server → core, plane: data, kind: packet, color: blue, path: [srv-1, fex-101, nx-1, core] }
+  - { id: f-srv-alt, label: Server → core (via DC-SW-02), plane: data, kind: packet, color: blue, path: [srv-1, fex-101, nx-2, core] }
+scenes:
+  - { id: normal, caption: "Both vPC peers forwarding", duration: 4, flows: [f-srv, f-srv-alt] }
+  - { id: peer-fail, caption: "Peer-link down, keepalive up: secondary suspends its vPC member ports", duration: 4, changes: [{ target: l-peer, state: cut }, { target: nx-2, state: degraded }], flows: [f-srv] }
+outputs: [svg, drawio]

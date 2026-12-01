@@ -1,0 +1,95 @@
+netcasso: 1
+meta:
+  title: Multi-vendor fabric (from LLDP)
+  canvas: '16:9'
+layout:
+  style: hierarchical
+  direction: TB
+  tiers:
+  - edge
+  - core
+  - access
+nodes:
+- id: ex-border
+  type: router
+  label: ex-border
+  vendor: juniper
+  tier: edge
+- id: spine1
+  type: switch-l3
+  label: SPINE1
+  vendor: arista
+  model: DCS-7280SR3-48YC8
+  sublabel: 10.10.0.1
+  tier: core
+- id: fw-edge-1
+  type: firewall
+  label: FW-EDGE-1
+  tier: edge
+- id: agg-1
+  type: switch-l3
+  label: AGG-1
+  vendor: huawei
+  tier: core
+- id: acc-7
+  type: switch-l2
+  label: ACC-7
+  tier: access
+- id: leaf1
+  type: switch-l2
+  label: leaf1
+  vendor: arista
+  tier: access
+- id: leaf2
+  type: switch-l2
+  label: leaf2
+  tier: access
+links:
+- id: l1
+  a:
+    node: ex-border
+    port: xe-0/0/48
+  b:
+    node: spine1
+    port: Eth3
+  kind: physical
+- id: l2
+  a:
+    node: ex-border
+    port: ge-0/0/0
+  b:
+    node: fw-edge-1
+    port: Eth1/1
+  kind: physical
+- id: l3
+  a:
+    node: agg-1
+    port: XGE0/0/1
+  b:
+    node: spine1
+    port: Eth4
+  kind: physical
+- id: l4
+  a:
+    node: agg-1
+    port: GE0/0/10
+  b:
+    node: acc-7
+    port: GE0/0/24
+  kind: physical
+- id: l5
+  a:
+    node: leaf1
+    port: Eth49/1
+  b:
+    node: spine1
+    port: Eth1
+  kind: physical
+- id: l6
+  a:
+    node: spine1
+    port: Eth2
+  b:
+    node: leaf2
+    port: Eth49/1
+  kind: physical

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>IoT device</title>
+<rect x="16" y="16" width="32" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M24,9 L24,16 M24,48 L24,55 M9,24 L16,24 M48,24 L55,24" fill="none" stroke="currentColor" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32,9 L32,16 M32,48 L32,55 M9,32 L16,32 M48,32 L55,32" fill="none" stroke="currentColor" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40,9 L40,16 M40,48 L40,55 M9,40 L16,40 M48,40 L55,40" fill="none" stroke="currentColor" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M28.11,35.11 A5.5,5.5 0 0 1 35.89,35.11" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24.22,31.22 A11,11 0 0 1 39.78,31.22" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="32" cy="39" r="2.6" fill="currentColor"/>
+</svg>

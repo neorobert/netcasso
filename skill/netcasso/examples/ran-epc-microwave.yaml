@@ -1,0 +1,70 @@
+# 4G RAN to EPC over microwave backhaul. Pattern to copy for RAN / mobile core:
+# - LR layout: UE -> RAN -> transport -> core -> PDN, one group per domain
+# - microwave hops: kind wan + medium microwave (drawn as a dotted zig-zag)
+# - link labels stay short (band, interface name); the detail a label can't hold
+#   (capacity, band, hop length, what the hop carries) goes in a backhaul table
+netcasso: 1
+meta:
+  title: 4G RAN to EPC over microwave backhaul
+  subtitle: Three eNodeB cell sites, microwave links to a hub site, IP/MPLS backbone to the EPC
+  canvas: "16:9"
+  labels: hostname+ip
+layout:
+  style: hierarchical
+  direction: LR
+  tiers: [ue, ran, hub, backbone, epc-a, epc-b, pdn]
+groups:
+  - { id: g-ran, label: "E-UTRAN (cell sites)", kind: zone, color: blue }
+  - { id: g-tx, label: "Backhaul (microwave + aggregation)", kind: zone, color: amber }
+  - { id: g-epc, label: "EPC (core site)", kind: datacenter, color: violet }
+nodes:
+  - { id: ue, type: phone, label: UE, sublabel: LTE handset, tier: ue }
+  - { id: enb-1, type: enodeb, label: ENB-01, sublabel: 10.20.1.1, tier: ran, group: g-ran }
+  - { id: enb-2, type: enodeb, label: ENB-02, sublabel: 10.20.2.1, tier: ran, group: g-ran }
+  - { id: enb-3, type: enodeb, label: ENB-03, sublabel: 10.20.3.1, tier: ran, group: g-ran }
+  - { id: hub, type: router, label: HUB-AGG-01, sublabel: MW hub + agg router, tier: hub, group: g-tx }
+  - { id: pe, type: router, label: CORE-PE-01, sublabel: IP/MPLS PE, tier: backbone, group: g-tx }
+  - { id: mme, type: mme, label: MME-01, sublabel: 10.30.0.10, tier: epc-a, group: g-epc }
+  - { id: sgw, type: sgw, label: SGW-01, sublabel: 10.30.0.20, tier: epc-a, group: g-epc }
+  - { id: hss, type: aaa, label: HSS-01, sublabel: 10.30.0.40, tier: epc-b, group: g-epc }
+  - { id: pgw, type: pgw, label: PGW-01, sublabel: 10.30.0.30, tier: epc-b, group: g-epc }
+  - { id: inet, type: internet, label: Internet / PDN, sublabel: SGi, tier: pdn }
+links:
+  - { id: l-uu, a: { node: ue }, b: { node: enb-2 }, kind: wireless, medium: radio, label: LTE-Uu }
+  - { id: l-mw-1, a: { node: enb-1 }, b: { node: hub }, kind: wan, medium: microwave, speed: 1G, label: "MW 18 GHz" }
+  - { id: l-mw-2, a: { node: enb-2 }, b: { node: hub }, kind: wan, medium: microwave, speed: 1G, label: "MW 18 GHz" }
+  - { id: l-mw-3, a: { node: enb-3 }, b: { node: hub }, kind: wan, medium: microwave, speed: 1G, label: "MW 23 GHz" }
+  - { id: l-x2, a: { node: enb-1 }, b: { node: enb-2 }, kind: logical, label: X2 }
+  - { id: l-hub-pe, a: { node: hub }, b: { node: pe }, kind: physical, medium: fiber, speed: 10G }
+  - { id: l-s1mme, a: { node: pe }, b: { node: mme }, kind: logical, label: S1-MME }
+  - { id: l-s1u, a: { node: pe }, b: { node: sgw }, kind: physical, label: S1-U }
+  - { id: l-s11, a: { node: mme }, b: { node: sgw }, kind: logical, label: S11 }
+  - { id: l-s6a, a: { node: mme }, b: { node: hss }, kind: logical, label: S6a }
+  - { id: l-s5, a: { node: sgw }, b: { node: pgw }, kind: physical, label: S5 }
+  - { id: l-sgi, a: { node: pgw }, b: { node: inet }, kind: physical, label: SGi }
+annotations:
+  - id: ifaces
+    kind: table
+    title: EPC interfaces (3GPP)
+    header: [Interface, Between, Protocol]
+    rows:
+      - [S1-MME, eNB - MME, S1AP / SCTP]
+      - [S1-U, eNB - S-GW, GTP-U / UDP]
+      - [X2, eNB - eNB, X2AP / GTP-U]
+      - [S11, MME - S-GW, GTPv2-C]
+      - [S6a, MME - HSS, Diameter]
+      - [S5, S-GW - P-GW, GTP]
+      - [SGi, P-GW - PDN, IP]
+    at: g-epc
+    side: below
+  - id: backhaul
+    kind: table
+    title: Microwave backhaul (placeholder values)
+    header: [Hop, Band, Capacity, Length, Carries]
+    rows:
+      - [ENB-01 - HUB, 18 GHz, 1 Gb/s (2+0), 6 km, "S1, X2, OAM"]
+      - [ENB-02 - HUB, 18 GHz, 1 Gb/s (1+1), 4 km, "S1, X2, OAM"]
+      - [ENB-03 - HUB, 23 GHz, 1 Gb/s (1+0), 2 km, "S1, OAM"]
+      - [HUB - PE, fiber, 10 Gb/s, -, aggregated S1 + OAM]
+    at: g-tx
+    side: below

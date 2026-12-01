@@ -1,0 +1,31 @@
+netcasso: 1
+meta: { title: "Edge firewall: inbound policy", subtitle: "First match wins; anything not explicitly allowed is denied", canvas: "16:9" }
+layout: { style: zones }
+groups:
+  - { id: untrust, label: Untrust, kind: zone, color: red }
+  - { id: dmz, label: DMZ, kind: zone, color: amber }
+  - { id: trust, label: Trust, kind: zone, color: green }
+nodes:
+  - { id: inet, type: internet, label: Internet, sublabel: 198.51.100.23, group: untrust }
+  - { id: fw, type: firewall, label: FW-EDGE }
+  - { id: web, type: server, label: WEB-01, sublabel: 172.16.10.10, group: dmz }
+  - { id: app, type: server, label: APP-01, group: trust }
+links:
+  - { id: l1, a: {node: inet}, b: {node: fw, port: port1}, kind: wan }
+  - { id: l2, a: {node: fw, port: port2}, b: {node: web}, kind: physical }
+  - { id: l3, a: {node: fw, port: port3}, b: {node: app}, kind: physical }
+flows:
+  - { id: f-ssh, label: "SSH tcp/22", kind: packet, color: blue, path: [inet, fw], action: drop }
+  - { id: f-https, label: "HTTPS tcp/443", kind: packet, color: blue, path: [inet, fw, web], action: deliver, nat: { at: fw, text: "DNAT 203.0.113.10 → 172.16.10.10" } }
+annotations:
+  - id: policy
+    kind: table
+    title: Firewall policy (top-down)
+    header: ["#", Name, Service, Action]
+    rows: [[1, ALLOW-WEB-HTTPS, HTTPS, ACCEPT], [2, ALLOW-WEB-HTTP, HTTP, ACCEPT], [3, DENY-INBOUND, ALL, DENY]]
+    at: fw
+    side: below
+  - { id: why, kind: note, title: Why it matters, text: "Only the web service is published. Everything else from the Internet hits rule 3 and is logged.", at: dmz, side: right, color: amber }
+scenes:
+  - { id: deny, caption: "SSH from the Internet matches rule 3: dropped", flows: [f-ssh], highlight: [{ note: policy, row: 2 }] }
+  - { id: allow, caption: "HTTPS matches rule 1: translated and delivered to WEB-01", flows: [f-https], highlight: [{ note: policy, row: 0 }] }

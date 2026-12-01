@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>IP desk phone</title>
+<path d="M8,58 L12,31 Q13,27 17,27 L47,27 Q51,27 52,31 L56,58 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M8,21 Q8,10 18,10 L46,10 Q56,10 56,21 L56,23 L45,23 L43,17 L21,17 L19,23 L8,23 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="24" cy="35" r="2.2" fill="currentColor"/>
+<circle cx="24" cy="42" r="2.2" fill="currentColor"/>
+<circle cx="24" cy="49" r="2.2" fill="currentColor"/>
+<circle cx="32" cy="35" r="2.2" fill="currentColor"/>
+<circle cx="32" cy="42" r="2.2" fill="currentColor"/>
+<circle cx="32" cy="49" r="2.2" fill="currentColor"/>
+<circle cx="40" cy="35" r="2.2" fill="currentColor"/>
+<circle cx="40" cy="42" r="2.2" fill="currentColor"/>
+<circle cx="40" cy="49" r="2.2" fill="currentColor"/>
+</svg>

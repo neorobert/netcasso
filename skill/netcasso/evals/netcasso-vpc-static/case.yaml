@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: netcasso-vpc-static
+expected_outcome: |
+  peer-link double line; keepalive dashed; interface labels on link ends; legend present; Hostname labels render at 15 px or more at 1:1 (canvas not shrunk to fit); Vendor label on a neutral icon (Netcasso icons, labels carry Cisco); Device names are generic placeholders, not names from memory or earlier chats

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: netcasso-ike-pqc
+expected_outcome: |
+  handshake flow with 6 messages; step counter in caption; control plane colour violet; Only the animated SVG and its spec are delivered (other formats offered, not produced); The message step counter never shows '1/1'

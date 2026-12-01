@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 64" width="52" height="64">
+<title>Database</title>
+<path d="M4,12 L4,52 A22,8 0 0 0 48,52 L48,12" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cx="26" cy="12" rx="22" ry="8" fill="none" stroke="currentColor" stroke-width="3"/>
+<path d="M4,25.5 A22,8 0 0 0 48,25.5" fill="none" stroke="currentColor" stroke-width="2.38" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4,39 A22,8 0 0 0 48,39" fill="none" stroke="currentColor" stroke-width="2.38" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Load balancer</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="10" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M11,32 L27,32" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="27" cy="32" r="4.2" fill="#FFFFFF"/>
+<path d="M29.00,32.00 L46.25,18.67" fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M51.00,15.00 L48.52,23.24 L42.40,15.32 Z" stroke-linejoin="round" fill="#FFFFFF"/>
+<path d="M29.00,32.00 L47.00,32.00" fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M53.00,32.00 L46.00,37.00 L46.00,27.00 Z" stroke-linejoin="round" fill="#FFFFFF"/>
+<path d="M29.00,32.00 L46.25,45.33" fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M51.00,49.00 L42.40,48.68 L48.52,40.76 Z" stroke-linejoin="round" fill="#FFFFFF"/>
+</svg>

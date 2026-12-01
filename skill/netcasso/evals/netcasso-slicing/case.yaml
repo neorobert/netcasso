@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: netcasso-slicing
+expected_outcome: |
+  slice groups; distinct slice colours; legend lists slices; The legend lists each slice with its colour, produced by the renderer without any extra script; Packets of different slices on the same link don't hide each other (start offsets or separate links)

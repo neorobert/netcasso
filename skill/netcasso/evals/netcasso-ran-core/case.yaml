@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: netcasso-ran-core
+expected_outcome: |
+  LR layout RAN→transport→core; microwave zig-zag; S1 labels; MME, S-GW, P-GW and HSS are each labelled; The Internet/PDN cloud is drawn larger than the eNodeB and router icons; An annotation gives backhaul detail (bands, capacity or what the hops carry)

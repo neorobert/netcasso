@@ -1,0 +1,2264 @@
+{
+ "version": 1,
+ "default_sets": [
+  "netcasso-glass",
+  "netcasso",
+  "carbon",
+  "generic"
+ ],
+ "preferred": {
+  "internet": {
+   "netcasso-mono": "netcasso-mono/internet",
+   "*": "netcasso-glass/internet",
+   "netcasso-glass": "netcasso-glass/internet",
+   "netcasso-neon": "netcasso-neon/internet",
+   "netcasso": "netcasso/internet"
+  }
+ },
+ "neutral_defaults": {},
+ "variants": {
+  "phone": [
+   {
+    "match": "ip.?phone|\\bsep[0-9a-f]{12}\\b|desk.?phone|voip|polycom|yealink|avaya|grandstream",
+    "icon": "phone-ip"
+   }
+  ]
+ },
+ "vendors": {
+  "cisco": {
+   "sets": [],
+   "hints": [
+    "cisco",
+    "nexus",
+    "catalyst",
+    "isr",
+    "asr",
+    "meraki",
+    "c9",
+    "n9k",
+    "n7k",
+    "n5k",
+    "ws-c"
+   ]
+  },
+  "fortinet": {
+   "sets": [],
+   "hints": [
+    "forti",
+    "fortigate",
+    "fortiswitch",
+    "fortianalyzer",
+    "fg-",
+    "fgt",
+    "fsw",
+    "faz"
+   ]
+  },
+  "juniper": {
+   "sets": [],
+   "hints": [
+    "juniper",
+    "junos",
+    "srx",
+    "qfx",
+    "ptx",
+    "acx",
+    "mx2",
+    "mx4",
+    "mx9",
+    "mx10",
+    "ex2",
+    "ex3",
+    "ex4"
+   ]
+  },
+  "arista": {
+   "sets": [],
+   "hints": [
+    "arista",
+    "dcs-",
+    "ccs-"
+   ]
+  },
+  "f5": {
+   "sets": [],
+   "hints": [
+    "f5",
+    "big-ip",
+    "bigip",
+    "ltm",
+    "gtm"
+   ]
+  },
+  "viptela": {
+   "sets": [],
+   "hints": [
+    "viptela",
+    "vedge",
+    "vmanage",
+    "vsmart",
+    "vbond"
+   ]
+  },
+  "cumulus": {
+   "sets": [],
+   "hints": [
+    "cumulus"
+   ]
+  },
+  "ubiquiti": {
+   "sets": [],
+   "hints": [
+    "ubiquiti",
+    "unifi",
+    "edgerouter",
+    "usg"
+   ]
+  },
+  "frr": {
+   "sets": [],
+   "hints": [
+    "frr",
+    "frrouting"
+   ]
+  },
+  "vmware": {
+   "sets": [],
+   "hints": [
+    "vmware",
+    "esxi",
+    "vsphere"
+   ]
+  },
+  "opengear": {
+   "sets": [],
+   "hints": [
+    "opengear"
+   ]
+  },
+  "palo-alto": {
+   "sets": [],
+   "hints": [
+    "palo alto",
+    "paloalto",
+    "pan-os",
+    "panos",
+    "panorama",
+    "prisma",
+    "pa-"
+   ]
+  }
+ },
+ "icons": [
+  {
+   "id": "netcasso/router",
+   "file": "netcasso/router.svg",
+   "types": [
+    "router"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/switch-l2",
+   "file": "netcasso/switch-l2.svg",
+   "types": [
+    "switch-l2"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/switch-l3",
+   "file": "netcasso/switch-l3.svg",
+   "types": [
+    "switch-l3"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/fex",
+   "file": "netcasso/fex.svg",
+   "types": [
+    "fex"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/firewall",
+   "file": "netcasso/firewall.svg",
+   "types": [
+    "firewall"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/load-balancer",
+   "file": "netcasso/load-balancer.svg",
+   "types": [
+    "load-balancer"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/vpn-gateway",
+   "file": "netcasso/vpn-gateway.svg",
+   "types": [
+    "vpn-gateway"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/wlc",
+   "file": "netcasso/wlc.svg",
+   "types": [
+    "wlc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/ap",
+   "file": "netcasso/ap.svg",
+   "types": [
+    "ap"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/server",
+   "file": "netcasso/server.svg",
+   "types": [
+    "server"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/vm",
+   "file": "netcasso/vm.svg",
+   "types": [
+    "vm"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/container",
+   "file": "netcasso/container.svg",
+   "types": [
+    "container"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/storage",
+   "file": "netcasso/storage.svg",
+   "types": [
+    "storage"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/database",
+   "file": "netcasso/database.svg",
+   "types": [
+    "database"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/cloud",
+   "file": "netcasso/cloud.svg",
+   "types": [
+    "cloud"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/internet",
+   "file": "netcasso/internet.svg",
+   "types": [
+    "internet"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/isp",
+   "file": "netcasso/isp.svg",
+   "types": [
+    "isp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/dns",
+   "file": "netcasso/dns.svg",
+   "types": [
+    "dns"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/dhcp",
+   "file": "netcasso/dhcp.svg",
+   "types": [
+    "dhcp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/aaa",
+   "file": "netcasso/aaa.svg",
+   "types": [
+    "aaa"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/siem",
+   "file": "netcasso/siem.svg",
+   "types": [
+    "siem"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/log-collector",
+   "file": "netcasso/log-collector.svg",
+   "types": [
+    "log-collector"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/user",
+   "file": "netcasso/user.svg",
+   "types": [
+    "user"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/pc",
+   "file": "netcasso/pc.svg",
+   "types": [
+    "pc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/phone",
+   "file": "netcasso/phone.svg",
+   "types": [
+    "phone"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/phone-ip",
+   "file": "netcasso/phone-ip.svg",
+   "types": [],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/iot",
+   "file": "netcasso/iot.svg",
+   "types": [
+    "iot"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/tower",
+   "file": "netcasso/tower.svg",
+   "types": [
+    "tower"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/enodeb",
+   "file": "netcasso/enodeb.svg",
+   "types": [
+    "enodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/gnodeb",
+   "file": "netcasso/gnodeb.svg",
+   "types": [
+    "gnodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/microwave",
+   "file": "netcasso/microwave.svg",
+   "types": [
+    "microwave"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/vsat",
+   "file": "netcasso/vsat.svg",
+   "types": [
+    "vsat"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/satellite",
+   "file": "netcasso/satellite.svg",
+   "types": [
+    "satellite"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso/generic",
+   "file": "netcasso/generic.svg",
+   "types": [
+    "generic"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-mono/router",
+   "file": "netcasso-mono/router.svg",
+   "types": [
+    "router"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/switch-l2",
+   "file": "netcasso-mono/switch-l2.svg",
+   "types": [
+    "switch-l2"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/switch-l3",
+   "file": "netcasso-mono/switch-l3.svg",
+   "types": [
+    "switch-l3"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/fex",
+   "file": "netcasso-mono/fex.svg",
+   "types": [
+    "fex"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/firewall",
+   "file": "netcasso-mono/firewall.svg",
+   "types": [
+    "firewall"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/load-balancer",
+   "file": "netcasso-mono/load-balancer.svg",
+   "types": [
+    "load-balancer"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/vpn-gateway",
+   "file": "netcasso-mono/vpn-gateway.svg",
+   "types": [
+    "vpn-gateway"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/wlc",
+   "file": "netcasso-mono/wlc.svg",
+   "types": [
+    "wlc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/ap",
+   "file": "netcasso-mono/ap.svg",
+   "types": [
+    "ap"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/server",
+   "file": "netcasso-mono/server.svg",
+   "types": [
+    "server"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/vm",
+   "file": "netcasso-mono/vm.svg",
+   "types": [
+    "vm"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/container",
+   "file": "netcasso-mono/container.svg",
+   "types": [
+    "container"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/storage",
+   "file": "netcasso-mono/storage.svg",
+   "types": [
+    "storage"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/database",
+   "file": "netcasso-mono/database.svg",
+   "types": [
+    "database"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/cloud",
+   "file": "netcasso-mono/cloud.svg",
+   "types": [
+    "cloud"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/internet",
+   "file": "netcasso-mono/internet.svg",
+   "types": [
+    "internet"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/isp",
+   "file": "netcasso-mono/isp.svg",
+   "types": [
+    "isp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/dns",
+   "file": "netcasso-mono/dns.svg",
+   "types": [
+    "dns"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/dhcp",
+   "file": "netcasso-mono/dhcp.svg",
+   "types": [
+    "dhcp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/aaa",
+   "file": "netcasso-mono/aaa.svg",
+   "types": [
+    "aaa"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/siem",
+   "file": "netcasso-mono/siem.svg",
+   "types": [
+    "siem"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/log-collector",
+   "file": "netcasso-mono/log-collector.svg",
+   "types": [
+    "log-collector"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/user",
+   "file": "netcasso-mono/user.svg",
+   "types": [
+    "user"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/pc",
+   "file": "netcasso-mono/pc.svg",
+   "types": [
+    "pc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/phone",
+   "file": "netcasso-mono/phone.svg",
+   "types": [
+    "phone"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/phone-ip",
+   "file": "netcasso-mono/phone-ip.svg",
+   "types": [],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/iot",
+   "file": "netcasso-mono/iot.svg",
+   "types": [
+    "iot"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/tower",
+   "file": "netcasso-mono/tower.svg",
+   "types": [
+    "tower"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/enodeb",
+   "file": "netcasso-mono/enodeb.svg",
+   "types": [
+    "enodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/gnodeb",
+   "file": "netcasso-mono/gnodeb.svg",
+   "types": [
+    "gnodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/microwave",
+   "file": "netcasso-mono/microwave.svg",
+   "types": [
+    "microwave"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/vsat",
+   "file": "netcasso-mono/vsat.svg",
+   "types": [
+    "vsat"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/satellite",
+   "file": "netcasso-mono/satellite.svg",
+   "types": [
+    "satellite"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-mono/generic",
+   "file": "netcasso-mono/generic.svg",
+   "types": [
+    "generic"
+   ],
+   "source": "Netcasso (original drawing, tools/make_icons.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "netcasso-glass/router",
+   "file": "netcasso-glass/router.svg",
+   "types": [
+    "router"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/switch-l2",
+   "file": "netcasso-glass/switch-l2.svg",
+   "types": [
+    "switch-l2"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/switch-l3",
+   "file": "netcasso-glass/switch-l3.svg",
+   "types": [
+    "switch-l3"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/fex",
+   "file": "netcasso-glass/fex.svg",
+   "types": [
+    "fex"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/firewall",
+   "file": "netcasso-glass/firewall.svg",
+   "types": [
+    "firewall"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/load-balancer",
+   "file": "netcasso-glass/load-balancer.svg",
+   "types": [
+    "load-balancer"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/vpn-gateway",
+   "file": "netcasso-glass/vpn-gateway.svg",
+   "types": [
+    "vpn-gateway"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/wlc",
+   "file": "netcasso-glass/wlc.svg",
+   "types": [
+    "wlc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/ap",
+   "file": "netcasso-glass/ap.svg",
+   "types": [
+    "ap"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/server",
+   "file": "netcasso-glass/server.svg",
+   "types": [
+    "server"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/vm",
+   "file": "netcasso-glass/vm.svg",
+   "types": [
+    "vm"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/container",
+   "file": "netcasso-glass/container.svg",
+   "types": [
+    "container"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/storage",
+   "file": "netcasso-glass/storage.svg",
+   "types": [
+    "storage"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/database",
+   "file": "netcasso-glass/database.svg",
+   "types": [
+    "database"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/cloud",
+   "file": "netcasso-glass/cloud.svg",
+   "types": [
+    "cloud"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/internet",
+   "file": "netcasso-glass/internet.svg",
+   "types": [
+    "internet"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/isp",
+   "file": "netcasso-glass/isp.svg",
+   "types": [
+    "isp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/dns",
+   "file": "netcasso-glass/dns.svg",
+   "types": [
+    "dns"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/dhcp",
+   "file": "netcasso-glass/dhcp.svg",
+   "types": [
+    "dhcp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/aaa",
+   "file": "netcasso-glass/aaa.svg",
+   "types": [
+    "aaa"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/siem",
+   "file": "netcasso-glass/siem.svg",
+   "types": [
+    "siem"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/log-collector",
+   "file": "netcasso-glass/log-collector.svg",
+   "types": [
+    "log-collector"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/user",
+   "file": "netcasso-glass/user.svg",
+   "types": [
+    "user"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/pc",
+   "file": "netcasso-glass/pc.svg",
+   "types": [
+    "pc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/phone",
+   "file": "netcasso-glass/phone.svg",
+   "types": [
+    "phone"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/phone-ip",
+   "file": "netcasso-glass/phone-ip.svg",
+   "types": [],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/iot",
+   "file": "netcasso-glass/iot.svg",
+   "types": [
+    "iot"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/tower",
+   "file": "netcasso-glass/tower.svg",
+   "types": [
+    "tower"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/enodeb",
+   "file": "netcasso-glass/enodeb.svg",
+   "types": [
+    "enodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/gnodeb",
+   "file": "netcasso-glass/gnodeb.svg",
+   "types": [
+    "gnodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/microwave",
+   "file": "netcasso-glass/microwave.svg",
+   "types": [
+    "microwave"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/vsat",
+   "file": "netcasso-glass/vsat.svg",
+   "types": [
+    "vsat"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/satellite",
+   "file": "netcasso-glass/satellite.svg",
+   "types": [
+    "satellite"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-glass/generic",
+   "file": "netcasso-glass/generic.svg",
+   "types": [
+    "generic"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/router",
+   "file": "netcasso-neon/router.svg",
+   "types": [
+    "router"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/switch-l2",
+   "file": "netcasso-neon/switch-l2.svg",
+   "types": [
+    "switch-l2"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/switch-l3",
+   "file": "netcasso-neon/switch-l3.svg",
+   "types": [
+    "switch-l3"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/fex",
+   "file": "netcasso-neon/fex.svg",
+   "types": [
+    "fex"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/firewall",
+   "file": "netcasso-neon/firewall.svg",
+   "types": [
+    "firewall"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/load-balancer",
+   "file": "netcasso-neon/load-balancer.svg",
+   "types": [
+    "load-balancer"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/vpn-gateway",
+   "file": "netcasso-neon/vpn-gateway.svg",
+   "types": [
+    "vpn-gateway"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/wlc",
+   "file": "netcasso-neon/wlc.svg",
+   "types": [
+    "wlc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/ap",
+   "file": "netcasso-neon/ap.svg",
+   "types": [
+    "ap"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/server",
+   "file": "netcasso-neon/server.svg",
+   "types": [
+    "server"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/vm",
+   "file": "netcasso-neon/vm.svg",
+   "types": [
+    "vm"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/container",
+   "file": "netcasso-neon/container.svg",
+   "types": [
+    "container"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/storage",
+   "file": "netcasso-neon/storage.svg",
+   "types": [
+    "storage"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/database",
+   "file": "netcasso-neon/database.svg",
+   "types": [
+    "database"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/cloud",
+   "file": "netcasso-neon/cloud.svg",
+   "types": [
+    "cloud"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/internet",
+   "file": "netcasso-neon/internet.svg",
+   "types": [
+    "internet"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/isp",
+   "file": "netcasso-neon/isp.svg",
+   "types": [
+    "isp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/dns",
+   "file": "netcasso-neon/dns.svg",
+   "types": [
+    "dns"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/dhcp",
+   "file": "netcasso-neon/dhcp.svg",
+   "types": [
+    "dhcp"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/aaa",
+   "file": "netcasso-neon/aaa.svg",
+   "types": [
+    "aaa"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/siem",
+   "file": "netcasso-neon/siem.svg",
+   "types": [
+    "siem"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/log-collector",
+   "file": "netcasso-neon/log-collector.svg",
+   "types": [
+    "log-collector"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/user",
+   "file": "netcasso-neon/user.svg",
+   "types": [
+    "user"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/pc",
+   "file": "netcasso-neon/pc.svg",
+   "types": [
+    "pc"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/phone",
+   "file": "netcasso-neon/phone.svg",
+   "types": [
+    "phone"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/phone-ip",
+   "file": "netcasso-neon/phone-ip.svg",
+   "types": [],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/iot",
+   "file": "netcasso-neon/iot.svg",
+   "types": [
+    "iot"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/tower",
+   "file": "netcasso-neon/tower.svg",
+   "types": [
+    "tower"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/enodeb",
+   "file": "netcasso-neon/enodeb.svg",
+   "types": [
+    "enodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/gnodeb",
+   "file": "netcasso-neon/gnodeb.svg",
+   "types": [
+    "gnodeb"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/microwave",
+   "file": "netcasso-neon/microwave.svg",
+   "types": [
+    "microwave"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/vsat",
+   "file": "netcasso-neon/vsat.svg",
+   "types": [
+    "vsat"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/satellite",
+   "file": "netcasso-neon/satellite.svg",
+   "types": [
+    "satellite"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "netcasso-neon/generic",
+   "file": "netcasso-neon/generic.svg",
+   "types": [
+    "generic"
+   ],
+   "source": "Netcasso (original drawing, tools/make_futuristic.py)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": false,
+   "dark_ok": true
+  },
+  {
+   "id": "generic/router",
+   "file": "generic/router.svg",
+   "types": [
+    "router",
+    "vpn-gateway"
+   ],
+   "source": "https://www.svgrepo.com",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "generic/switch",
+   "file": "generic/switch.svg",
+   "types": [
+    "switch-l2",
+    "switch-l3",
+    "fex"
+   ],
+   "source": "https://www.svgrepo.com",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "generic/firewall",
+   "file": "generic/firewall.svg",
+   "types": [
+    "firewall"
+   ],
+   "source": "https://www.svgrepo.com",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "generic/cloud-server",
+   "file": "generic/cloud-server.svg",
+   "types": [
+    "cloud",
+    "internet",
+    "isp"
+   ],
+   "source": "https://www.svgrepo.com",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "generic/database-1",
+   "file": "generic/database-1.svg",
+   "types": [
+    "database",
+    "storage"
+   ],
+   "source": "https://www.svgrepo.com",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "generic/database-2",
+   "file": "generic/database-2.svg",
+   "types": [
+    "database"
+   ],
+   "source": "https://www.svgrepo.com",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "generic/database-3",
+   "file": "generic/database-3.svg",
+   "types": [
+    "database"
+   ],
+   "source": "https://www.svgrepo.com",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "carbon/router",
+   "file": "carbon/router.svg",
+   "types": [
+    "router"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/router-wifi",
+   "file": "carbon/router-wifi.svg",
+   "types": [
+    "ap"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/wifi-controller",
+   "file": "carbon/wifi-controller.svg",
+   "types": [
+    "wlc"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/switch-layer-2",
+   "file": "carbon/switch-layer-2.svg",
+   "types": [
+    "switch-l2",
+    "fex"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/switch-layer-3",
+   "file": "carbon/switch-layer-3.svg",
+   "types": [
+    "switch-l3"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/firewall",
+   "file": "carbon/firewall.svg",
+   "types": [
+    "firewall"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/firewall-classic",
+   "file": "carbon/firewall-classic.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/load-balancer-network",
+   "file": "carbon/load-balancer-network.svg",
+   "types": [
+    "load-balancer"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/load-balancer-application",
+   "file": "carbon/load-balancer-application.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/load-balancer-global",
+   "file": "carbon/load-balancer-global.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/gateway-vpn",
+   "file": "carbon/gateway-vpn.svg",
+   "types": [
+    "vpn-gateway"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/vpn",
+   "file": "carbon/vpn.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/bare-metal-server",
+   "file": "carbon/bare-metal-server.svg",
+   "types": [
+    "server"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/virtual-machine",
+   "file": "carbon/virtual-machine.svg",
+   "types": [
+    "vm"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/container-runtime",
+   "file": "carbon/container-runtime.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/kubernetes-pod",
+   "file": "carbon/kubernetes-pod.svg",
+   "types": [
+    "container"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/block-storage",
+   "file": "carbon/block-storage.svg",
+   "types": [
+    "storage"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/data-base",
+   "file": "carbon/data-base.svg",
+   "types": [
+    "database"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/cloud",
+   "file": "carbon/cloud.svg",
+   "types": [
+    "cloud"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/globe",
+   "file": "carbon/globe.svg",
+   "types": [
+    "internet"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/network-public",
+   "file": "carbon/network-public.svg",
+   "types": [
+    "isp"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/server-dns",
+   "file": "carbon/server-dns.svg",
+   "types": [
+    "dns"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/ip",
+   "file": "carbon/ip.svg",
+   "types": [
+    "dhcp"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/user-access",
+   "file": "carbon/user-access.svg",
+   "types": [
+    "aaa"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/security-services",
+   "file": "carbon/security-services.svg",
+   "types": [
+    "siem"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/cloud-logging",
+   "file": "carbon/cloud-logging.svg",
+   "types": [
+    "log-collector"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/user",
+   "file": "carbon/user.svg",
+   "types": [
+    "user"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/screen",
+   "file": "carbon/screen.svg",
+   "types": [
+    "pc"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/laptop",
+   "file": "carbon/laptop.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/phone-ip",
+   "file": "carbon/phone-ip.svg",
+   "types": [
+    "phone"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/iot-platform",
+   "file": "carbon/iot-platform.svg",
+   "types": [
+    "iot"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/sensor",
+   "file": "carbon/sensor.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/cell-tower",
+   "file": "carbon/cell-tower.svg",
+   "types": [
+    "tower",
+    "enodeb",
+    "gnodeb"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/wifi-bridge",
+   "file": "carbon/wifi-bridge.svg",
+   "types": [
+    "microwave"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/satellite",
+   "file": "carbon/satellite.svg",
+   "types": [
+    "satellite"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/satellite-radar",
+   "file": "carbon/satellite-radar.svg",
+   "types": [
+    "vsat"
+   ],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/data-center",
+   "file": "carbon/data-center.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/edge-device",
+   "file": "carbon/edge-device.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "carbon/network-enterprise",
+   "file": "carbon/network-enterprise.svg",
+   "types": [],
+   "source": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons",
+   "license": "Apache-2.0",
+   "attribution": "Icons: IBM Carbon Design System (Apache-2.0)",
+   "alterable": true
+  },
+  {
+   "id": "generic/internet-www",
+   "file": "generic/internet-www.svg",
+   "original": "drawn for Netcasso",
+   "types": [
+    "internet"
+   ],
+   "source": "Netcasso (original drawing)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  },
+  {
+   "id": "generic/cloud-outline",
+   "file": "generic/cloud-outline.svg",
+   "original": "drawn for Netcasso",
+   "types": [
+    "cloud",
+    "isp"
+   ],
+   "source": "Netcasso (original drawing)",
+   "license": "CC0-1.0",
+   "attribution": "",
+   "alterable": true
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+netcasso: 1
+meta:
+  title: Campus core and access (from CDP + config)
+  canvas: '16:9'
+layout:
+  style: hierarchical
+  direction: TB
+  tiers:
+  - edge
+  - core
+  - access
+  - downstream
+nodes:
+- id: acc-1
+  type: switch-l2
+  label: ACC-1
+  vendor: cisco
+  model: C9200-48P
+  sublabel: 10.0.0.11
+  tier: access
+- id: core-1
+  type: switch-l3
+  label: CORE-1
+  vendor: cisco
+  model: C9500-24Y
+  sublabel: 10.0.0.1
+  tier: core
+- id: core-2
+  type: switch-l3
+  label: CORE-2
+  vendor: cisco
+  model: C9500-24Y4C
+  sublabel: 10.0.0.2
+  tier: core
+- id: sep00aabbccddee
+  type: phone
+  label: SEP00AABBCCDDEE
+  vendor: cisco
+  model: IP Phone
+  tier: downstream
+- id: ap-floor1
+  type: ap
+  label: AP-FLOOR1
+  vendor: cisco
+  model: AIR-AP280
+  tier: downstream
+- id: wan-rtr
+  type: router
+  label: WAN-RTR
+  vendor: cisco
+  model: ISR4431
+  sublabel: 10.0.255.1
+  tier: edge
+- id: acc-2
+  type: switch-l2
+  label: ACC-2
+  vendor: cisco
+  model: C9200-48P
+  sublabel: 10.0.0.12
+  tier: access
+links:
+- id: l1
+  a:
+    node: acc-1
+    port: Te1/1/1
+  b:
+    node: core-1
+    port: Te1/0/10
+  kind: physical
+- id: l2
+  a:
+    node: acc-1
+    port: Te1/1/2
+  b:
+    node: core-2
+    port: Te1/0/12
+  kind: physical
+- id: l3
+  a:
+    node: acc-1
+    port: Gi1/0/5
+  b:
+    node: sep00aabbccddee
+    port: Port1
+  kind: physical
+- id: l4
+  a:
+    node: acc-1
+    port: Gi1/0/48
+  b:
+    node: ap-floor1
+    port: Gi0
+  kind: physical
+- id: l5
+  a:
+    node: core-1
+    port: Te1/0/1, Te1/0/2
+  b:
+    node: core-2
+    port: Te1/0/1, Te1/0/2
+  kind: lag
+  label: Po1
+  members: 2
+- id: l6
+  a:
+    node: core-1
+    port: Te1/0/24
+  b:
+    node: wan-rtr
+    port: Gi0/0/1
+  kind: physical
+  label: 10.0.255.2/30
+- id: l7
+  a:
+    node: core-1
+    port: Te1/0/11
+  b:
+    node: acc-2
+    port: Te1/1/1
+  kind: physical
+- id: l8
+  a:
+    node: core-2
+    port: Te1/0/13
+  b:
+    node: acc-2
+    port: Te1/1/2
+  kind: physical

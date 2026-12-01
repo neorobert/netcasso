@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 56" width="88" height="56">
+<title>Layer 2 switch</title>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E86C6"/><stop offset="1" stop-color="#17619A"/></linearGradient></defs><rect x="2" y="8" width="84" height="40" rx="9" fill="url(#b)" stroke="#0F4A73" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M18.00,21.00 L63.50,21.00" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M70.00,21.00 L62.50,26.50 L62.50,15.50 Z" stroke-linejoin="round" fill="#FFFFFF"/>
+<path d="M70.00,35.00 L24.50,35.00" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18.00,35.00 L25.50,29.50 L25.50,40.50 Z" stroke-linejoin="round" fill="#FFFFFF"/>
+</svg>

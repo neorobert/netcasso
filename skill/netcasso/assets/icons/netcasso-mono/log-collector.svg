@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>Log collector</title>
+<rect x="4" y="4" width="56" height="56" rx="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+<path d="M20,10 L37,10 L45,18 L45,54 L20,54 Z M37,10 L37,18 L45,18" fill="none" stroke="currentColor" stroke-width="2.89" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26,27 L39,27" fill="none" stroke="currentColor" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26,35 L39,35" fill="none" stroke="currentColor" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26,43 L39,43" fill="none" stroke="currentColor" stroke-width="2.72" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
