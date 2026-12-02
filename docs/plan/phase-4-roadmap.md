@@ -111,12 +111,16 @@ tests on Windows, macOS and Linux. Windows problems then show up against today's
   The importer test already passes on Windows, because `read_text` folds line endings. This is a
   test-harness change only: no golden and no engine file changes.
 - **CI minutes.** The repo is private, so GitHub Actions minutes are limited, and Windows and
-  macOS runners use the quota faster than Linux. While the repo is private:
-  - Linux jobs run on every push.
-  - Windows and macOS jobs run only on pull requests to `main` and on manual dispatch
+  macOS runners use the quota faster than Linux (macOS the fastest). While the repo is private:
+  - Linux jobs run on every push, pull request, scheduled and manual run.
+  - Windows jobs run only on pull requests to `main` and on manual dispatch
     (`workflow_dispatch`).
-  - The last step of P5, making the repo public, removes the limit. From then on, all three OSes
-    run on every push.
+  - macOS jobs run only on a weekly schedule (cron, Mondays), on `v*` tags and on manual
+    dispatch, not on pull requests (amended 2026-12-02). They use a pinned image (`macos-26`,
+    the newest GA label) instead of `macos-latest`, bumped by hand.
+  - The last step of P5, making the repo public, removes the limit: macOS comes back on pull
+    requests, and from then on all three OSes run on every push
+    ([`pre-publication-checklist.md`](pre-publication-checklist.md), section 7).
 - **Last step: make the repo public.** Only after `LICENSE`, `README.md` and `CONTRIBUTING.md`
   are merged. Before switching, you run
   [`pre-publication-checklist.md`](pre-publication-checklist.md):
@@ -709,8 +713,10 @@ acceptance test is first run by hand.
 - The N-07 bench is report-only in CI, and its targets are checked by hand at release.
 - m10 stays as the release milestone, without hardening work: it holds the docs, the timed
   install, the browser and Windows-default checks, the N-07 targets and the publication.
-- While the repo is private, Windows and macOS CI run only on pull requests to `main` and on
-  manual dispatch; Linux runs on every push. Going public at the end of P5 lifts this.
+- While the repo is private, Windows CI runs only on pull requests to `main` and on manual
+  dispatch, and macOS CI only weekly, on `v*` tags and on manual dispatch, on a pinned image
+  (amended 2026-12-02); Linux runs on every push. Going public at the end of P5 lifts this and
+  restores macOS on pull requests.
 - Cuts: R-22, R-23, R-26, R-27, and the R-31 UI listing.
 
 ### Open
@@ -763,8 +769,9 @@ canary test (N-03), and the browser test job. Each one guards a claim the README
    per-release N-12 check stays). m10 drops to one weekend; no renumbering was needed.
 2. Cuts to "later": R-22, R-23, R-26, R-27, and the R-31 UI listing. R-20, the manual render
    mode and WebKit in the browser job are kept.
-3. P5 has the CI-minutes note: while the repo is private, Windows and macOS run only on pull
-   requests to `main` and on manual dispatch, and Linux runs on every push. P5's last step makes
+3. P5 has the CI-minutes note: while the repo is private, Windows runs only on pull requests
+   to `main` and on manual dispatch, macOS only weekly, on `v*` tags and on manual dispatch
+   (amended 2026-12-02), and Linux runs on every push. P5's last step makes
    the repo public, after the licence, README and CONTRIBUTING exist, which removes the limit.
 4. The N-07 bench in CI is report-only (prints numbers, never fails); the target is checked by
    hand at release.
