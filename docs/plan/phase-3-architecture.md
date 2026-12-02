@@ -118,6 +118,12 @@ src/netcasso/
 The functions take data and return data. None of them prints, exits, reads a path given by the
 caller, or writes a file. Each one deep-copies the spec it receives (E2).
 
+As built in m2 (step 2):
+- `date=`, `import_captures` and `raster_ready=` are added with the steps that implement them
+  (5, 6 and 10), not stubbed earlier.
+- `render_*` validate first and raise `SpecError` with `.issues`.
+- `Issue.path` and `Issue.line` stay `None` until the YAML editor fills them.
+
 ```python
 load_spec(text: str) -> dict                       # safe_load + alias/size limits (4.5); raises SpecError
 validate(spec: dict) -> Validation                 # .errors [Issue(path, message, line?)], .warnings
