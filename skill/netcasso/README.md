@@ -3,28 +3,27 @@
 Network + Picasso. One YAML topology spec → static SVG, animated SVG, or editable draw.io.
 
 ## Layout
+A built skill (`python tools/build_release.py`, ADR 0010):
 ```
-Netcasso/
+netcasso/
 ├── SKILL.md                  # entry point Claude reads (keep it short)
 ├── references/               # loaded on demand
-│   ├── spec.md  layout.md  style.md  animation.md  icons.md  licensing.md
-├── schemas/topology.schema.json
-├── scripts/
-│   ├── validate.py           # working
-│   ├── render_svg.py         # working: spec -> static SVG (+ --scene)
-│   ├── export.py             # working: SVG -> PNG / PDF (Playwright)
-│   ├── render_anim_svg.py    # working: spec -> looping animated SVG (SMIL)
-│   ├── render_drawio.py      # working: spec -> editable .drawio (page per scene)
+│   ├── spec.md  layout.md  style.md  animation.md  icons.md  licensing.md  import.md
+├── scripts/                  # the commands SKILL.md documents
+│   ├── validate.py  render_svg.py  render_anim_svg.py  render_drawio.py  import_neighbors.py
+│   │                         # shims over the engine in lib/netcasso/
+│   ├── export.py             # SVG -> PNG / PDF (Playwright, optional)
 │   ├── check_drawio.py       # screenshot each .drawio page (needs npm mxgraph)
-│   └── convert_cisco_eps.py  # working: Cisco EPS -> SVG
-├── assets/icons/
-│   ├── manifest.json
-│   ├── netcasso/  netcasso-mono/  carbon/  generic/  overlays/  (+ vendor packs, personal copy)
-├── examples/                 # reference specs (also the test fixtures)
-├── evals/evals.json          # prompts + expected behaviour for skill-creator
-├── tools/                    # make_icons.py, make_futuristic.py (draw the Netcasso sets), build_release.py
-└── (Bin/ — vendor downloads, outside the skill package)
+│   ├── add_icons.py  bundle_icons.py  convert_cisco_eps.py
+├── lib/netcasso/             # the engine part of the netcasso package
+│   ├── engine/               # renderers, validator, icon lookup, importer
+│   └── data/                 # schema/, icons/ (manifest.json + sets), examples/
+├── examples/                 # reference specs (a copy of lib/netcasso/data/examples)
+├── LICENSE  NOTICE
 ```
+In this repository the engine and its data live in `src/netcasso/`, the shims find them there,
+and the examples are in `src/netcasso/data/examples/`. `evals/` holds prompts and expected
+behaviour for skill-creator. Icon generators and the build script are in the repo's `tools/`.
 
 ## Quick check
 ```
@@ -52,5 +51,5 @@ Rendered examples are in `examples/out/`.
 6. Package without `Bin/` and save the skill
 
 ## Packaging note
-Exclude `Bin/` (vendor zips, build scraps) when packaging the skill; only the converted icons
-in `assets/icons/` ship.
+`tools/build_release.py` builds the skill from the repo. Only icon sets whose licence allows it
+ship (`data/icons/`); vendor downloads (`Bin/`) never do.

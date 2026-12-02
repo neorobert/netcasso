@@ -6,7 +6,7 @@ Order for a node without an explicit `icon:`:
      vendor devices included (their labels then carry the vendor); a vendor name only to nodes
      without a vendor of their own
   3. the manifest's `default_sets` (vendor-neutral: Netcasso, then Carbon, then generic)
-Vendors and their name hints live in assets/icons/manifest.json under "vendors"
+Vendors and their name hints live in data/icons/manifest.json under "vendors"
 (scripts/add_icons.py registers a new vendor folder there).
 """
 import json
@@ -40,7 +40,7 @@ def icon_text(file):
         b = ICON_DIR / folder / "_bundle.json"
         _BUNDLES[folder] = json.loads(b.read_text(encoding="utf-8")) if b.is_file() else {}
     if name not in _BUNDLES[folder]:
-        raise FileNotFoundError(f"icon {file}: not in assets/icons nor in {folder}/_bundle.json")
+        raise FileNotFoundError(f"icon {file}: not in data/icons nor in {folder}/_bundle.json")
     return _BUNDLES[folder][name]
 
 

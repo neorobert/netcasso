@@ -5,15 +5,19 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 `docs/plan/`: read the latest approved phase doc before starting any work.
 
 ## Current state
-- Phases 1–4 are approved. Next is Phase 5 (licence, README, CONTRIBUTING, issue templates, CI
-  on Windows, macOS and Linux), then build milestones m1–m10 as ordered in
-  `docs/plan/phase-4-roadmap.md`.
-- `skill/netcasso/` is the engine as it shipped as a Claude skill: `scripts/` (validate,
-  render_svg, render_anim_svg, render_drawio, export, import_neighbors, iconlib, add_icons,
-  bundle_icons), `schemas/topology.schema.json`, `references/`, `examples/`, `assets/icons/`,
-  `tools/` (icon generators, build_release) and `evals/`.
-- The engine is still scripts today. They run as files:
-  `python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`.
+- Phases 1–5 are done. m1 (package layout, migration step 1) is on branch `m1-package-layout`.
+  Next are m2–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
+- The engine is the `netcasso` package in `src/netcasso/`: `engine/` (render_svg,
+  render_anim_svg, render_drawio, validate, iconlib, import_neighbors), `resources.py` (the only
+  module that knows where data lives) and `data/` (`schema/`, `icons/`, `examples/` with the demo
+  captures in `examples/import/`).
+- `skill/netcasso/` holds `SKILL.md`, `references/`, `evals/` and `scripts/`. The engine
+  commands there are ~10-line shims: the installed package first, else the repo's `src/` or a
+  built skill's `lib/`. `export.py`, `check_drawio.py`, `add_icons.py`, `bundle_icons.py` and
+  `convert_cisco_eps.py` stay skill scripts.
+- Repo `tools/`: check_clean, check_data, check_wheel, the icon generators and build_release.
+- Commands still run as files: `python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`,
+  or `python -m netcasso.engine.render_svg ...`. There is no `netcasso` command until step 7 (m4).
 - Packaging follows the ten migration steps in `docs/plan/phase-3-architecture.md` (section 3.4).
   Do them in order, one step per commit, with the golden tests green after every commit.
 - `SKILL.md` describes how an AI model uses the engine. It stays in this repo, and the skill will
@@ -37,7 +41,7 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 - Example and test data is always generic: placeholder names (CORE-01, FW-A, SW1) and
   documentation addresses (RFC 5737, RFC 1918, RFC 3849). Never real hostnames, sites,
   addresses, serials or device models.
-- Exception: importer fixtures under examples/import/ (and contributed captures under
+- Exception: importer fixtures under src/netcasso/data/examples/import/ (and contributed captures under
   tests/fixtures/captures/) may contain vendor platform strings (e.g.
   C9200, DCS-7280SR3) because vendor detection reads them. Hostnames, addresses and MACs there
   stay generic.
@@ -60,11 +64,12 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 ## Commands
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r skill/netcasso/requirements.txt pytest
+pip install -e . -r requirements-dev.txt -c constraints.txt   # editable, not `pip install .`
 python -m pytest -q                         # golden tests
 python -m pytest -q --update-golden         # only when a change is intended and explained
-python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml
-python scripts/check_clean.py               # licence and tree hygiene
+python skill/netcasso/scripts/validate.py src/netcasso/data/examples/*.yaml
+python tools/check_clean.py                 # licence and tree hygiene
+bash tools/ci_install_check.sh python3      # build, check, install and render the wheel
 python tools/check_data.py                  # data hygiene (N-10); --history for all commits
 ```
 

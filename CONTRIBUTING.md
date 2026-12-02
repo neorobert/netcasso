@@ -7,12 +7,17 @@ change saves everyone time.
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -e . -r requirements-dev.txt -c constraints.txt
 python -m pytest -q                                   # golden tests
-python scripts/check_clean.py                         # licence and tree hygiene
+python tools/check_clean.py                           # licence and tree hygiene
 python tools/check_data.py                            # no real addresses, MACs, secrets
-python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml
+python skill/netcasso/scripts/validate.py src/netcasso/data/examples/*.yaml
 ```
+
+The engine is the `netcasso` package in `src/netcasso/` (installed editable above). The
+scripts in `skill/netcasso/scripts/` are thin shims over it, so the commands `SKILL.md`
+documents keep working. Use `pip install -e .`, not `pip install .`: the shims prefer an
+installed package, and a non-editable copy would hide your changes from the tests.
 
 Python 3.10 to 3.14 are supported. CI runs the same commands on Linux, Windows and macOS.
 

@@ -4,7 +4,7 @@
 Usage: python3 scripts/validate.py spec.yaml [more.yaml ...]
 
 Checks, in order:
-  1. JSON Schema (schemas/topology.schema.json)
+  1. JSON Schema (data/schema/topology.schema.json)
   2. unique ids across nodes, links, groups, flows, scenes
   3. references: groups/parents, link endpoints, tunnel underlay, flow paths and
      messages, scene flows and change targets

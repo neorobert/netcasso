@@ -5,7 +5,7 @@
 ## Checklist
 
 - [ ] `python -m pytest -q` is green.
-- [ ] `python scripts/check_clean.py` is OK.
+- [ ] `python tools/check_clean.py` is OK.
 - [ ] `python tools/check_data.py` is OK (any new allowlist entry has a reason).
 - [ ] Golden diffs: none, or every changed golden file is listed below with the reason, and was
       regenerated with `--update-golden`, not edited by hand.

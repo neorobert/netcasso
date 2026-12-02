@@ -21,7 +21,7 @@ before going public. Ask first, because a rewrite changes every later commit ID.
 ```bash
 git rev-list --all --objects | cut -d' ' -f2- | sort -u > /tmp/netcasso-paths.txt
 grep -nE '\.skill$|\.tar$|(^|/)Bin(/|$)|(^|/)__pycache__(/|$)|\.layout\.json$' /tmp/netcasso-paths.txt
-grep -oE 'assets/icons/[^/]+' /tmp/netcasso-paths.txt | sort -u
+grep -oE '(assets|data)/icons/[^/]+' /tmp/netcasso-paths.txt | sed 's|.*/icons/||' | sort -u   # before and after m1
 ```
 
 Expected:
@@ -37,7 +37,7 @@ Any other icon folder is a vendor pack, and it must not be in any commit.
 git grep -nE '^\s*<!--\s*/?personal-only\s*-->\s*$' $(git rev-list --all) -- '*.md'
 ```
 
-Expected: nothing. This is the same rule as `scripts/check_clean.py`, which only matches a marker
+Expected: nothing. This is the same rule as `tools/check_clean.py`, which only matches a marker
 alone on its line, so prose that mentions the marker doesn't count.
 
 ## 4. Data and licence checks
@@ -45,7 +45,7 @@ alone on its line, so prose that mentions the marker doesn't count.
 ```bash
 python tools/check_data.py              # HEAD
 python tools/check_data.py --history    # every blob reachable from any ref
-python scripts/check_clean.py
+python tools/check_clean.py
 ```
 
 Expected: three `OK` lines. For a finding in history, `git log --all --find-object=<blob>` names
