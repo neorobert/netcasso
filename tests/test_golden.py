@@ -10,6 +10,11 @@ is written to the tree. Two things are neutralised here and only here (the engin
   subprocess runs with PYTHONHASHSEED=0.
 
 Run with --update-golden to rewrite the reference files after an intended change.
+
+On Windows the renderers write CRLF today (E5), so every render golden fails there until
+migration step 4 writes with newline="\n". Those tests are an expected failure on Windows only,
+and only when the sole difference is the line endings: any other difference still fails, and a
+pass fails too (strict), so the marker can't outlive the fix.
 """
 import os
 import re
@@ -33,6 +38,20 @@ BYLINE_DATE = re.compile(r"(>|·\s+)\d{4}-\d{2}-\d{2}(</text>)")
 
 # import example spec -> capture folder it is built from
 IMPORTS = {"campus-cdp": "cisco-cdp", "dc-lldp": "multivendor-lldp"}
+
+WINDOWS = sys.platform == "win32"
+
+
+class E5LineEndings(AssertionError):
+    """A render differs from its golden only by CRLF line endings (E5)."""
+
+
+def compare(fresh, expected, where):
+    if fresh == expected:
+        return
+    if "\r\n" in fresh and fresh.replace("\r\n", "\n") == expected:
+        raise E5LineEndings(f"{where}: differs only by CRLF line endings (E5)")
+    raise AssertionError(f"{where} differs from a fresh render")
 
 
 def golden_name(spec):
@@ -73,13 +92,15 @@ def test_examples_are_covered():
     assert len(SPECS) == 9, [s.name for s in SPECS]
 
 
+@pytest.mark.xfail(WINDOWS, raises=E5LineEndings, strict=True,
+                   reason="E5: CRLF on Windows, fixed by migration step 4")
 @pytest.mark.parametrize("spec,name,script,extra", CASES)
 def test_render_matches_golden(request, tmp_path, spec, name, script, extra):
     out = tmp_path / name
     run(SCRIPTS / script, spec, "-o", out, *extra, cwd=tmp_path)
     stray = list(tmp_path.glob("*.layout.json")) + list(spec.parent.glob("*.layout.json"))
     assert not stray, f"cache files written: {stray}"
-    raw = out.read_text(encoding="utf-8", newline="")
+    raw = out.read_bytes().decode("utf-8")              # keeps CRLF; works on 3.10
     fresh = neutralise(name, raw)
     golden = GOLDEN / golden_name(spec) / name
     if request.config.getoption("--update-golden"):
@@ -88,8 +109,17 @@ def test_render_matches_golden(request, tmp_path, spec, name, script, extra):
         golden.write_text(raw, encoding="utf-8", newline="")
         return
     assert golden.is_file(), f"missing {golden.relative_to(REPO)}: run pytest --update-golden"
-    expected = neutralise(name, golden.read_text(encoding="utf-8", newline=""))
-    assert fresh == expected, f"{golden.relative_to(REPO)} differs from a fresh render"
+    expected = neutralise(name, golden.read_bytes().decode("utf-8"))
+    compare(fresh, expected, golden.relative_to(REPO))
+
+
+def test_compare_tells_line_endings_apart():
+    compare("a\nb\n", "a\nb\n", "x")
+    with pytest.raises(E5LineEndings):
+        compare("a\r\nb\r\n", "a\nb\n", "x")
+    with pytest.raises(AssertionError) as e:
+        compare("a\r\nc\r\n", "a\nb\n", "x")
+    assert not isinstance(e.value, E5LineEndings)
 
 
 @pytest.mark.parametrize("spec_stem,captures", sorted(IMPORTS.items()))

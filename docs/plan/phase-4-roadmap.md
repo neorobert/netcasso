@@ -11,14 +11,14 @@ CI) comes first, then the build milestones m1 to m10.
 
 - **Size.** One weekend each: 8 to 12 hours of work with Claude. A milestone estimated above 12
   hours is marked 1.5 weekends, and its risk line says what slides out if it runs over.
-- **Branch and commits.** One branch per milestone (`p5-repo`, `m1-package`, …), small commits,
+- **Branch and commits.** One branch per milestone (`p5-repo-setup`, `m1-package`, …), small commits,
   and `pytest -q` green after every commit. Nothing goes to `main` without approval.
 - **Migration steps.** The ten steps of Phase 3 section 3.4 are done in order. Each one is
   finished inside a single milestone (table in 1.1).
 - **Checks.** Each N- check lands in the milestone that builds its feature. There is no separate
   hardening milestone. The release milestone (m10) runs only the checks that can't happen
   earlier: the timed clean-VM install, Safari, Chrome and Edge as the Windows default browser,
-  and the N-07 targets.
+  the N-07 targets, and a short N-12 pass by hand.
 - **Definition of done.** Every milestone ends with a checklist you can run by hand, then done /
   decided / open. Then work stops until you give the go-ahead.
 - **Goldens.** Only the two planned golden changes happen: the `import-dc-lldp` regeneration (m3)
@@ -32,7 +32,7 @@ CI) comes first, then the build milestones m1 to m10.
 | 2 | `api.py`, result dataclasses, `main()` moved into `cli.py` | m2 |
 | 3 | Drop the `.layout.json` write; `--no-cache` becomes a no-op | m2 |
 | 4 | Every output written with `newline="\n"` | m2 |
-| 5 | Sorted flash rings, date precedence, hash-seed pin removed | m3 |
+| 5 | Sorted flash rings (landed early in P5), date precedence, hash-seed pin removed | m3 |
 | 6 | Importer: in-memory captures, sorting, rejections, notes (the planned regeneration) | m3 |
 | 7 | CLI `import|validate|render`; `netcasso` alone starts the app | m4 |
 | 8 | carbon removed from the public `default_sets` | m7 |
@@ -68,7 +68,9 @@ tests on Windows, macOS and Linux. Windows problems then show up against today's
 **Scope**
 - `LICENSE` for the project code. Recommendation: **Apache-2.0**. It is the licence carbon
   already uses, it includes a patent grant, and it suits a tool that companies will run. MIT is
-  the simpler alternative. This is your decision (open item O5).
+  the simpler alternative. Decided: **Apache-2.0**, with a `NOTICE` file crediting the icon
+  sources (Netcasso originals CC0-1.0, IBM Carbon Apache-2.0). There is no `pyproject.toml` yet:
+  m1 adds `license = "Apache-2.0"` (and `license-files`) when it creates it.
 - PyPI name check for `netcasso` (O5). Checking is a read-only lookup. Reserving the name would
   mean publishing a placeholder, which is an outward-facing action: ask first.
 - `README.md` rewritten: what it is, status (pre-alpha), the planned install command, licence,
@@ -77,21 +79,35 @@ tests on Windows, macOS and Linux. Windows problems then show up against today's
   rules, how to anonymize and contribute a capture, and one branch with small commits per change.
 - `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories). The app
   handles pasted configs, so this is needed from the first public day.
+- `CODE_OF_CONDUCT.md`: Contributor Covenant 3.0; the contact is a placeholder you fill in.
 - `.github/ISSUE_TEMPLATE/`: bug report, "capture not recognised" (with an anonymization
   checklist and a warning never to paste secrets), and feature request. `config.yml` turns off
-  blank issues.
-- **N-10 data-hygiene check**, `tools/check_data.py` (stdlib only): addresses outside RFC 5737,
-  RFC 1918, RFC 3849 and loopback; universally administered MACs; secret-looking strings. It has
-  a reviewed allowlist file. It runs in CI and can be used as a pre-commit hook.
+  blank issues. A pull request template with the checklist: tests, `check_clean`,
+  `check_data`, golden diffs explained.
+- **N-10 data-hygiene check**, `tools/check_data.py` (stdlib only).
+  - Global IPv4 and IPv6 outside RFC 5737 and RFC 3849.
+  - Universally administered unicast MACs, in colon, dash, Cisco dotted, Huawei
+    `xxxx-xxxx-xxxx` and Cisco phone `SEP<12 hex>` forms.
+  - Secrets: config lines (IOS, FortiOS, Junos, VRP, SNMPv3, `crypto isakmp key`), crypt
+    password hashes anywhere, and private-key blocks. Values are never printed.
+  - FQDNs outside example domains, in example, test and fixture data only.
+  - Emails other than GitHub noreply and example domains.
+  - `--history` scans every blob reachable from any ref.
+  - A reviewed allowlist, `tools/check_data.allow`, where each entry has a reason. The check runs
+    in CI and can be used as a pre-commit hook.
 - **CI** (`.github/workflows/ci.yml`, GitHub Actions; actions pinned by commit SHA):
   - Linux: Python 3.10, 3.11, 3.12, 3.13 and 3.14 (N-06).
   - Windows and macOS: 3.10 and 3.14.
   - Each job: install `requirements-dev.txt`, run `pytest -q`, `scripts/check_clean.py`,
     `validate.py` on every example, and `tools/check_data.py`.
+  - The workflow token is read-only (`permissions: contents: read`), and checkout keeps no
+    credentials.
 - **Windows golden tests (E5).** Today `Path.write_text` writes CRLF on Windows, so every render
   golden fails there until step 4 (m2). The render golden tests are marked
-  `xfail(strict=True)` on Windows only, with the reason "E5, fixed by migration step 4". Strict
-  means CI fails if they start passing, so the marker can't outlive the fix. m2 removes it.
+  `xfail(strict=True, raises=E5LineEndings)` on Windows only, with the reason "E5, fixed by
+  migration step 4". `E5LineEndings` is raised only when line endings are the sole difference,
+  so a crash or a real diff still fails. Strict means CI fails if they start passing, so the
+  marker can't outlive the fix. m2 removes it.
   The importer test already passes on Windows, because `read_text` folds line endings. This is a
   test-harness change only: no golden and no engine file changes.
 - **CI minutes.** The repo is private, so GitHub Actions minutes are limited, and Windows and
@@ -102,9 +118,14 @@ tests on Windows, macOS and Linux. Windows problems then show up against today's
   - The last step of P5, making the repo public, removes the limit. From then on, all three OSes
     run on every push.
 - **Last step: make the repo public.** Only after `LICENSE`, `README.md` and `CONTRIBUTING.md`
-  are merged. Before switching:
-  - run `check_data.py` and `check_clean.py` over every commit in the history, not only the tip;
-  - you review the list of findings.
+  are merged. Before switching, you run
+  [`pre-publication-checklist.md`](pre-publication-checklist.md):
+  - history-wide scans for emails, forbidden paths, vendor icon folders and personal-only
+    markers;
+  - `check_data.py --history` and `check_clean.py`;
+  - moving `prompts/` out;
+  - your name in README and `authors`;
+  - the CoC contact, private vulnerability reporting and Dependabot for GitHub Actions.
 
   Making the repo public is an outward-facing action: it needs your explicit go-ahead on the day.
 
@@ -140,6 +161,7 @@ works.
 review notes added.
 - Add `pyproject.toml`:
   - setuptools as the build backend, PEP 621 metadata;
+  - `license = "Apache-2.0"` and `license-files = ["LICENSE", "NOTICE"]` (decided in P5);
   - `requires-python = ">=3.10"`;
   - package data for `data/**` and, later, `server/static/**`.
 - `git mv` the six engine modules into `src/netcasso/engine/`. Move the assets, schema and
@@ -235,10 +257,13 @@ importer works from text and says no clearly.
 
 **Scope**
 - Step 5:
-  - `sorted(changed)` for the flash rings;
+  - `sorted(changed)` for the flash rings: **already done in P5** (commit "Iterate flash-ring
+    targets in sorted order"), because Python 3.10 hashes strings with siphash24 and 3.11+ with
+    siphash13, so even `PYTHONHASHSEED=0` gave 3.10 another ring order. No golden changed;
   - the date precedence `date=`, `meta.date`, `SOURCE_DATE_EPOCH`, then today (ADR 0006),
     including the new optional `meta.date` schema field;
-  - the `PYTHONHASHSEED=0` pin removed from the tests.
+  - the `PYTHONHASHSEED=0` pin removed from the tests. It stays until here, because other set
+    loops may exist that only random seeds will show.
 - Step 6:
   - `Capture(name, text)` objects; `HUAWEI_HINT` passed as an argument;
   - captures sorted by (hostname, text); CSV given as text;
@@ -519,19 +544,22 @@ moves to v0.2. Chromium and Firefox stay required (R-14).
   - `CHANGELOG.md`.
 - Release checks, by hand, from a checklist kept in `docs/`. Only checks that need the
   finished app or a clean machine are here; every other N- check was done in its feature
-  milestone (N-01 and the CSP in m4, N-05 install jobs in P5 and m1, N-12 in m5, N-13 in m6).
+  milestone (N-01 and the CSP in m4, N-05 install jobs in P5 and m1, N-12 built in m5, N-13 in
+  m6).
   - clean VM per OS: `pipx install` to first diagram in under 5 minutes, timed (R-01, N-05);
   - J1 and J4 in Firefox, Chrome or Edge, and Safari, including one manual Safari PNG check
     (N-04, R-30);
   - **Chrome and Edge as the Windows default browser**: the `#k=` fragment survives (the open
     point of ADR 0013);
   - **the N-07 targets**, checked by hand against the report-only bench numbers on the
-    reference runner.
+    reference runner;
+  - **N-12 pass, 15 minutes by hand**: J1 with the keyboard only (focus visible throughout),
+    and the contrast of the light and dark theme colours with a contrast checker.
 - Version `0.1.0`, a tag, and a PyPI upload. Publishing is outward-facing: you do it, or you
   approve each step. Trusted publishing from CI is an option to decide then (O-P4-4).
 
 **Covers.** R-01 and R-29; N-04 (browser smoke test), N-05 (timed install), N-07 (targets) and
-N-11 (notices); ADR 0013's open point.
+N-11 (notices), N-12 (release pass); ADR 0013's open point.
 
 **Depends on.** m1–m9.
 
@@ -589,7 +617,7 @@ acceptance test is first run by hand.
 | N-09 | m1 | m1 | Hash generation for `constraints.txt` is open (O-P4-2) |
 | N-10 | P5 | P5 | |
 | N-11 | P5, m1, m7, m10 | m10 | Tree P5, wheel m1, default renders m7, notices m10 |
-| N-12 | m5 | m5 | Full pass in m5; every later UI milestone keeps to the same checklist. Phase 2 updated at approval |
+| N-12 | m5 | m5, m10 | Built and fully checked in m5; later UI milestones keep to the checklist; a 15-minute keyboard and contrast pass at release |
 | N-13 | m4, m6, m8 | m6 | Body limits m4, input robustness m6, icon paths m8 |
 | N-14 | P5–m10 | every milestone | |
 
@@ -613,8 +641,8 @@ acceptance test is first run by hand.
 **Flags.** No must is left without a milestone. Three Phase 2 items changed at approval
 (Phase 2, section 8):
 - N-07: the bench is report-only in CI; the targets are checked by hand at release.
-- N-12: the checklist runs in the editor milestone and stays in force after it, instead of
-  once per release.
+- N-12: the checklist runs in the editor milestone and stays in force after it; the release
+  check is kept as a 15-minute keyboard and contrast pass in m10.
 - R-22, R-23, R-26 and R-27, plus the R-31 UI listing: moved to "later".
 
 ## 5. Done / decided / open
@@ -687,7 +715,8 @@ canary test (N-03), and the browser test job. Each one guards a claim the README
    N-13 in m6, N-05 install jobs in P5 and m1, the N-12 pass in m5. m10 stays as the final
    milestone, docs and v0.1 release, and keeps only the checks that need the finished app: the
    timed clean-VM install, Safari, Chrome and Edge as the Windows default browser, and the N-07
-   targets. m10 drops to one weekend; no renumbering was needed.
+   targets, plus a 15-minute N-12 keyboard and contrast pass (amended 2026-12-02: the
+   per-release N-12 check stays). m10 drops to one weekend; no renumbering was needed.
 2. Cuts to "later": R-22, R-23, R-26, R-27, and the R-31 UI listing. R-20, the manual render
    mode and WebKit in the browser job are kept.
 3. P5 has the CI-minutes note: while the repo is private, Windows and macOS run only on pull

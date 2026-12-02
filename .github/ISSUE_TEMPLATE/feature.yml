@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest something Netcasso should do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check `docs/plan/` first: the v0.1 scope and the "later" list are there. Fixed
+        decisions (offline, local only, no drag-and-drop editor, no bundled vendor icons)
+        are not reopened without a strong reason.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and why the current tool makes it hard.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

@@ -1,0 +1,26 @@
+Netcasso
+Copyright 2026 The Netcasso authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Icons bundled in skill/netcasso/assets/icons/ come from these sources. Each set
+folder holds its own LICENSE file, and every icon is listed with its source and
+licence in assets/icons/manifest.json.
+
+  netcasso, netcasso-mono, netcasso-glass, netcasso-neon
+    Netcasso original drawings. CC0-1.0 (public domain dedication).
+
+  generic
+    Icons downloaded from SVG Repo (https://www.svgrepo.com) marked CC0 1.0,
+    and two Netcasso original drawings (internet-www, cloud-outline), CC0-1.0.
+
+  carbon
+    Icons from the IBM Carbon Design System icon library
+    (https://github.com/carbon-design-system/carbon/tree/main/packages/icons),
+    Copyright IBM Corp., licensed under the Apache License, Version 2.0.
+    Exported via the @iconify-json/carbon package. Modifications: each icon is
+    wrapped in a standalone <svg> with a 64 px default size and a default
+    colour (#1F2933).
+
+Icon packs that users add with add_icons.py are not part of this product and
+are never distributed with it.

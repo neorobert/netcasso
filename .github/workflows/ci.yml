@@ -1,0 +1,84 @@
+name: CI
+
+# CI-minutes rule while the repository is private (Phase 4, P5): Linux runs on every push;
+# Windows and macOS run only on pull requests to main and on manual dispatch. Once the
+# repository is public, remove the `if:` on the windows-macos job so all three OSes run on
+# every push (last step of docs/plan/pre-publication-checklist.md).
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install
+        run: python -m pip install -r requirements-dev.txt
+      - name: Tests (golden, importer, check_data)
+        run: python -m pytest -q -rxX
+      - name: Licence and tree hygiene
+        run: python scripts/check_clean.py
+      - name: Data hygiene (N-10)
+        run: python tools/check_data.py
+      - name: Validate examples
+        run: python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml skill/netcasso/examples/import/*.yaml
+
+  windows-macos:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    if: github.event_name != 'push'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python: ["3.10", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install
+        run: python -m pip install -r requirements-dev.txt
+      - name: Tests (golden, importer, check_data; render goldens xfail on Windows, E5)
+        run: python -m pytest -q -rxX
+      - name: Licence and tree hygiene
+        run: python scripts/check_clean.py
+      - name: Data hygiene (N-10)
+        run: python tools/check_data.py
+      - name: Validate examples
+        run: python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml skill/netcasso/examples/import/*.yaml

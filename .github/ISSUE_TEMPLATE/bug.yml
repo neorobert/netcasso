@@ -1,0 +1,46 @@
+name: Bug report
+description: Something renders wrong, crashes or behaves unexpectedly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Use only generic data: placeholder names, documentation
+        addresses (RFC 5737, RFC 1918, RFC 3849), locally administered MACs. Never paste
+        a capture or config from a real network. For a capture the importer doesn't
+        understand, use the "Capture not recognised" template instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got (error text, wrong output).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal spec or steps to reproduce
+      description: The smallest generic YAML spec or the exact command that shows the problem.
+      render: yaml
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Netcasso version or commit
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS, Python version and browser
+      placeholder: Ubuntu 24.04, Python 3.12, Firefox 140
+    validations:
+      required: true
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Data hygiene
+      options:
+        - label: Everything above is generic; nothing comes from a real network.
+          required: true

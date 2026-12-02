@@ -64,9 +64,12 @@ pip install -r skill/netcasso/requirements.txt pytest
 python -m pytest -q                         # golden tests
 python -m pytest -q --update-golden         # only when a change is intended and explained
 python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml
+python scripts/check_clean.py               # licence and tree hygiene
+python tools/check_data.py                  # data hygiene (N-10); --history for all commits
 ```
 
 ## Tests
+- Code and tests must run on Python 3.10; CI on 3.10 is the check, the local VM has only 3.14.
 - `tests/golden/` holds the reference output of every example (static SVG, animated SVG,
   draw.io). An engine change must keep them identical, or explain the diff and regenerate them
   deliberately. Never edit a golden file by hand.
