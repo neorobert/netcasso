@@ -118,6 +118,15 @@ def test_render_matches_golden(request, tmp_path, spec, name, script, extra):
     compare(fresh, expected, golden.relative_to(REPO))
 
 
+def test_render_writes_only_its_output(tmp_path):
+    """Migration step 3: no .layout.json, even without --no-cache (now an accepted no-op)."""
+    spec = EXAMPLES / "fw-ha-failover.yaml"
+    run(SCRIPTS / "render_svg.py", spec, "-o", tmp_path / "out.svg", cwd=tmp_path)
+    run(SCRIPTS / "render_svg.py", spec, "-o", tmp_path / "nc.svg", "--no-cache", cwd=tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["nc.svg", "out.svg"]
+    assert not list(spec.parent.glob("*.layout.json"))
+
+
 def api_render(spec, script, extra):
     """What the API returns for one golden case: the string the CLI would write."""
     data = api.load_spec(spec.read_text(encoding="utf-8"))

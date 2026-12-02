@@ -6,7 +6,7 @@ Usage:
 
   -o          output path (default: <spec>.svg next to the spec)
   --scene     draw the network as it is at the end of that scene (cumulative changes)
-  --no-cache  do not write <out>.layout.json next to the SVG (used by render_anim_svg / render_drawio)
+  --no-cache  accepted and ignored: no layout cache is written (kept so old commands work)
 
 Icons are embedded as data URIs, so the SVG has no external dependencies. Vendor icons
 that are not alterable are embedded byte-for-byte; alterable ones take the theme ink colour.

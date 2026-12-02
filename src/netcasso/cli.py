@@ -6,7 +6,6 @@ scripts and `python -m netcasso.engine.<module>` both end up here. The `netcasso
 subcommands comes with migration step 7.
 """
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -14,7 +13,7 @@ import yaml
 
 from . import api
 from .api import SpecError
-from .engine import import_neighbors, render_svg as _svg, validate as _validate
+from .engine import import_neighbors, validate as _validate
 
 
 def _read_spec(spec_path):
@@ -37,25 +36,22 @@ def render_svg_main(argv):
     ap.add_argument("spec")
     ap.add_argument("-o", "--out")
     ap.add_argument("--scene")
-    ap.add_argument("--no-cache", action="store_true")
+    ap.add_argument("--no-cache", action="store_true",
+                    help="accepted and ignored: no layout cache is written")
     a = ap.parse_args(argv)
     spec_path = Path(a.spec)
     spec = _read_spec(spec_path)
     if spec is None:
         return 1
     try:
-        spec = api._checked(spec)
+        r = api.render_svg(spec, scene=a.scene)
     except SpecError as e:
         _print_spec_errors(spec_path, e)
         return 1
-    # the engine directly, once, for the layout cache; migration step 3 drops the cache
-    svg, layout, warnings = _svg.render(spec, a.scene)
     out = Path(a.out) if a.out else spec_path.with_suffix(".svg")
-    out.write_text(svg, encoding="utf-8")
-    if not a.no_cache:
-        out.with_suffix(".layout.json").write_text(json.dumps(layout, indent=1), encoding="utf-8")
-    print(f"OK   {out}  ({len(svg) // 1024} KB, {len(warnings)} layout warning(s))")
-    for w in warnings:
+    out.write_text(r.svg, encoding="utf-8")
+    print(f"OK   {out}  ({len(r.svg) // 1024} KB, {len(r.warnings)} layout warning(s))")
+    for w in r.warnings:
         print(f"  warning {w}")
     return 0
 

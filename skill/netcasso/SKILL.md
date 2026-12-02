@@ -33,8 +33,8 @@ editable `.drawio`. Always go through the spec and the scripts, never hand-drawn
    For a `.drawio` deliverable use `check_drawio.py out.drawio` instead. Fix only what makes text
    unreadable or the topology wrong (move a node with `pos`, shorten a label), re-render once,
    stop. Minor overlap warnings are acceptable.
-6. **Deliver** the file(s) and the spec (not check images or the renderer's `*.layout.json` cache),
-   with one line naming assumptions and placeholders.
+6. **Deliver** the file(s) and the spec (not check images), with one line naming assumptions
+   and placeholders.
 </workflow>
 
 <deliverables>
