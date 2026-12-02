@@ -12,20 +12,14 @@ Icons are embedded as data URIs, so the SVG has no external dependencies. Vendor
 that are not alterable are embedded byte-for-byte; alterable ones take the theme ink colour.
 Prints layout warnings (label overlaps) after rendering; exit code 1 on spec errors.
 """
-import argparse
 import base64
 import html
-import json
 import math
 from collections import defaultdict
 import re
 import sys
 from datetime import date
-from pathlib import Path
 
-import yaml
-
-from . import validate
 from . import iconlib
 from ..resources import ICON_DIR, MANIFEST
 
@@ -1098,35 +1092,6 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
     return "\n".join(out), layout, sorted(set(warnings))
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description="Render a Netcasso spec to SVG")
-    ap.add_argument("spec")
-    ap.add_argument("-o", "--out")
-    ap.add_argument("--scene")
-    ap.add_argument("--no-cache", action="store_true")
-    a = ap.parse_args(argv)
-    spec_path = Path(a.spec)
-    try:
-        spec = yaml.safe_load(spec_path.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError) as e:
-        print(f"FAIL {spec_path}: cannot read: {e}")
-        return 1
-    errors, vwarn = validate.check(spec)
-    if errors:
-        print(f"FAIL {spec_path}: spec has {len(errors)} error(s); run validate.py for details")
-        for e in errors:
-            print(f"  ERROR   {e}")
-        return 1
-    svg, layout, warnings = render(spec, a.scene)
-    out = Path(a.out) if a.out else spec_path.with_suffix(".svg")
-    out.write_text(svg, encoding="utf-8")
-    if not a.no_cache:
-        out.with_suffix(".layout.json").write_text(json.dumps(layout, indent=1), encoding="utf-8")
-    print(f"OK   {out}  ({len(svg) // 1024} KB, {len(warnings)} layout warning(s))")
-    for w in warnings:
-        print(f"  warning {w}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+if __name__ == "__main__":  # python -m netcasso.engine.render_svg: the CLI lives in netcasso.cli
+    from ..cli import render_svg_main
+    raise SystemExit(render_svg_main(sys.argv[1:]))

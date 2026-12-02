@@ -79,3 +79,21 @@ def _pins(path):
 def test_constraints_agree_with_requirements_dev():
     dev, cons = _pins("requirements-dev.txt"), _pins("constraints.txt")
     assert dev and all(cons.get(k) == v for k, v in dev.items()), (dev, cons)
+
+
+def test_print_and_exit_only_in_cli():
+    """ADR 0002: the library never prints or exits; cli.py is the only front end."""
+    import ast
+    bad = []
+    for p in sorted(SRC.rglob("*.py")):
+        if p.name == "cli.py" and p.parent == SRC:
+            continue
+        for node in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            f = node.func
+            if (isinstance(f, ast.Name) and f.id in ("print", "exit", "quit")) or \
+               (isinstance(f, ast.Attribute) and f.attr == "exit" and isinstance(f.value, ast.Name)
+                    and f.value.id in ("sys", "os")):
+                bad.append(f"{p.relative_to(REPO)}:{node.lineno}")
+    assert not bad, bad

@@ -17,15 +17,10 @@ plays every scene in order, then a short reset, then loops:
 The file plays inside <img>, slides and browsers. prefers-reduced-motion shows scene 1 still.
 A scene shorter than its flows need is lengthened (reported on stdout).
 """
-import argparse
 import sys
 from collections import deque
-from pathlib import Path
-
-import yaml
 
 from . import render_svg as R
-from . import validate
 
 HOP = 0.6          # seconds per hop
 MSG = 0.8          # seconds per handshake message
@@ -350,38 +345,6 @@ def build(spec):
     return svg, plan, T, notes, warnings
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description="Render a Netcasso spec to an animated SVG")
-    ap.add_argument("spec")
-    ap.add_argument("-o", "--out")
-    a = ap.parse_args(argv)
-    spec_path = Path(a.spec)
-    try:
-        spec = yaml.safe_load(spec_path.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError) as e:
-        print(f"FAIL {spec_path}: cannot read: {e}")
-        return 1
-    errors, _ = validate.check(spec)
-    if errors:
-        print(f"FAIL {spec_path}: spec has {len(errors)} error(s); run validate.py for details")
-        for e in errors:
-            print(f"  ERROR   {e}")
-        return 1
-    if not spec.get("flows") and not any(s.get("changes") for s in spec.get("scenes", [])):
-        print(f"FAIL {spec_path}: nothing to animate (no flows and no scene changes); use render_svg.py")
-        return 1
-    svg, plan, T, notes, warnings = build(spec)
-    out = Path(a.out) if a.out else spec_path.with_name(spec_path.stem + ".anim.svg")
-    out.write_text(svg, encoding="utf-8")
-    print(f"OK   {out}  ({len(svg) // 1024} KB, {T:.1f} s loop, {len(plan)} scene(s))")
-    for s, t0, t1 in plan:
-        print(f"  {t0:5.1f}-{t1:5.1f}s  {s['id']}: {s.get('caption', '')}")
-    for n in notes:
-        print(f"  note    {n}")
-    for w in warnings:
-        print(f"  warning {w}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+if __name__ == "__main__":  # python -m netcasso.engine.render_anim_svg: the CLI lives in netcasso.cli
+    from ..cli import render_anim_main
+    raise SystemExit(render_anim_main(sys.argv[1:]))

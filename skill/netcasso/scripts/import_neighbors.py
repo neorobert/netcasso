@@ -14,7 +14,7 @@ except ImportError:  # else a built skill's lib/ or the repo's src/
         if (_lib / "netcasso" / "__init__.py").is_file():
             sys.path.insert(0, str(_lib))
             break
-from netcasso.engine import import_neighbors  # noqa: E402
+from netcasso.cli import import_main  # noqa: E402
 
 if __name__ == "__main__":
-    sys.exit(import_neighbors.main(sys.argv[1:]))
+    sys.exit(import_main(sys.argv[1:]))

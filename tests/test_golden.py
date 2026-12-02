@@ -11,6 +11,9 @@ is written to the tree. Two things are neutralised here and only here (the engin
 
 Run with --update-golden to rewrite the reference files after an intended change.
 
+The same golden files are also checked in-process, through the public API (netcasso.api), with
+no subprocess and no file: the CLI and the library must give the same bytes.
+
 On Windows the renderers write CRLF today (E5), so every render golden fails there until
 migration step 4 writes with newline="\n". Those tests are an expected failure on Windows only,
 and only when the sole difference is the line endings: any other difference still fails, and a
@@ -24,6 +27,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+
+from netcasso import api
 
 REPO = Path(__file__).resolve().parent.parent
 SKILL = REPO / "skill" / "netcasso"
@@ -111,6 +116,26 @@ def test_render_matches_golden(request, tmp_path, spec, name, script, extra):
     assert golden.is_file(), f"missing {golden.relative_to(REPO)}: run pytest --update-golden"
     expected = neutralise(name, golden.read_bytes().decode("utf-8"))
     compare(fresh, expected, golden.relative_to(REPO))
+
+
+def api_render(spec, script, extra):
+    """What the API returns for one golden case: the string the CLI would write."""
+    data = api.load_spec(spec.read_text(encoding="utf-8"))
+    if script == "render_svg.py":
+        scene = extra[extra.index("--scene") + 1] if "--scene" in extra else None
+        return api.render_svg(data, scene=scene).svg
+    if script == "render_anim_svg.py":
+        return api.render_anim(data).svg
+    return api.render_drawio(data, scenes="--no-scenes" not in extra).xml
+
+
+@pytest.mark.parametrize("spec,name,script,extra", CASES)
+def test_api_matches_golden(spec, name, script, extra):
+    fresh = neutralise(name, api_render(spec, script, extra))
+    golden = GOLDEN / golden_name(spec) / name
+    assert golden.is_file(), f"missing {golden.relative_to(REPO)}: run pytest --update-golden"
+    expected = neutralise(name, golden.read_bytes().decode("utf-8"))
+    assert fresh == expected, f"{golden.relative_to(REPO)} differs from the API's render"
 
 
 def test_compare_tells_line_endings_apart():
