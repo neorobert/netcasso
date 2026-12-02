@@ -258,7 +258,7 @@ def build(spec):
             over.append(f'<g opacity="0" class="nc-anim">{tl.window(t0, t1)}{body}</g>')
             if si == 0:
                 still.append(f'<g class="nc-still">{body}</g>')
-        for target in changed:  # flash what changed when the scene starts
+        for target in sorted(changed):  # flash what changed, in a hash-independent order
             st = state[target]
             col = C[{"active": "green", "standby": "amber", "degraded": "amber", "up": "green"}.get(st, "red")]
             if target in nodes:
