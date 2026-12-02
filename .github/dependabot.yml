@@ -1,0 +1,23 @@
+# Weekly dependency updates, one grouped pull request per ecosystem (m2).
+# requirements-min.txt is excluded: it pins the dependency floors on purpose (N-09), and
+# tests/test_package.py keeps it equal to the lower bounds in pyproject.toml.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    exclude-paths:
+      - requirements-min.txt
+    groups:
+      python:
+        patterns: ["*"]
+
+  # Updates both the SHA and the version comment of the pinned actions in ci.yml.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -15,9 +15,7 @@ Exit code 0 = valid (warnings allowed), 1 = errors.
 """
 import json
 import sys
-from pathlib import Path
 
-import yaml
 from jsonschema import Draft7Validator
 
 from . import iconlib
@@ -180,28 +178,6 @@ def check(spec):
     return errors, warnings
 
 
-def main(paths):
-    if not paths:
-        print(__doc__)
-        return 1
-    status = 0
-    for p in paths:
-        try:
-            spec = yaml.safe_load(Path(p).read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError) as e:
-            print(f"FAIL {p}: cannot read: {e}")
-            status = 1
-            continue
-        errors, warnings = check(spec or {})
-        mark = "FAIL" if errors else "OK  "
-        print(f"{mark} {p}: {len(errors)} error(s), {len(warnings)} warning(s)")
-        for e in errors:
-            print(f"  ERROR   {e}")
-        for w in warnings:
-            print(f"  warning {w}")
-        status |= bool(errors)
-    return status
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+if __name__ == "__main__":  # python -m netcasso.engine.validate: the CLI lives in netcasso.cli
+    from ..cli import validate_main
+    raise SystemExit(validate_main(sys.argv[1:]))

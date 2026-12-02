@@ -269,6 +269,27 @@ bytes on every OS.
    prints SVG and nothing else.
 5. `grep -rn "print(\|sys.exit" src/netcasso --include=*.py` finds them only in `cli.py`.
 
+**Result (m2, 2026-12-02).** PR #3, branch `m2-api`, one commit per step.
+- `netcasso.api` holds `load_spec`, `validate`, `render_svg`, `render_anim`, `render_drawio` and
+  `can_animate`, with frozen result dataclasses and `SpecError(.issues)`.
+  - `render_*` validate first.
+  - YAML errors give a line and column, never the source text (N-03).
+- `netcasso` re-exports the API lazily (PEP 562), so `python -m netcasso.engine.*` doesn't import
+  the engine twice.
+- `date=`, `import_captures` and `raster_ready=` are added with steps 5, 6 and 10, not stubbed.
+  `Issue.path`/`line` stay `None` until the YAML editor maps them (m5/m7).
+- Five `main()`s moved, not six (`iconlib` never had one). The engine modules keep a two-line
+  `__main__` that hands over to `cli.py`.
+- Main-risk check: every `SKILL.md` command, plus `--no-scenes`, the importer options and the
+  error cases, was compared with `main` after each commit.
+  - Outputs are byte-identical.
+  - The only message change is the shorter YAML error.
+- Step 4 covers every text write in `src/`, `skill/` and `tools/`; an AST test enforces it. The
+  strict Windows xfail went in the same commit as the fix. The golden test now asserts LF on
+  every OS, and the importer test compares bytes.
+- Dependabot (pip and actions, weekly, grouped) landed first; `requirements-min.txt` is
+  excluded.
+
 **Main risk.** Moving six `main()`s at once breaks an argument the golden tests don't use.
 Mitigation: run every command documented in `SKILL.md` by hand before the last commit.
 

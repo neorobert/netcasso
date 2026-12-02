@@ -70,19 +70,11 @@ the commits.
 ## 6. Repository settings (GitHub web UI)
 
 - [ ] Security → **Private vulnerability reporting: enable** (SECURITY.md relies on it).
-- [ ] **Dependabot for GitHub Actions**:
-  - enable Dependabot alerts and security updates;
-  - add `.github/dependabot.yml` in a small PR. Dependabot updates both the SHA and the version
-    comment of pinned actions:
-
-    ```yaml
-    version: 2
-    updates:
-      - package-ecosystem: github-actions
-        directory: /
-        schedule:
-          interval: monthly
-    ```
+- [ ] **Dependabot**:
+  - enable Dependabot alerts and security updates (UI);
+  - `.github/dependabot.yml` is in the repo since m2: pip and GitHub Actions, weekly, one grouped
+    pull request per ecosystem, `requirements-min.txt` excluded (the floors are pinned on
+    purpose). For actions it updates both the SHA and the version comment.
 - [ ] Optional: protect `main` (pull requests only, CI required).
 
 ## 7. Go public

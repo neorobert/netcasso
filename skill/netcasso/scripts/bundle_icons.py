@@ -38,7 +38,7 @@ def bundle(icons, strip=False):
             continue
         old = json.loads((d / "_bundle.json").read_text(encoding="utf-8")) if (d / "_bundle.json").is_file() else {}
         old.update({f.name: read_svg(f) for f in svgs})
-        (d / "_bundle.json").write_text(json.dumps(old, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        (d / "_bundle.json").write_text(json.dumps(old, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
         total += len(old)
         if strip:
             for f in svgs:

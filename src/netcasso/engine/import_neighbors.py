@@ -22,17 +22,11 @@ Prints a summary (devices, links, one-sided or conflicting entries) to stderr. T
 normal spec: run validate.py, then any renderer. Review types and tiers: they are inferred
 from platform strings and capabilities.
 """
-import argparse
 import csv
 import re
 import sys
 from collections import defaultdict, OrderedDict
 from pathlib import Path
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    sys.exit("needs PyYAML: pip install pyyaml")
 
 # ---------------------------------------------------------------- interface names
 IF_SHORT = [  # long or alternative spelling -> display short form (Cisco style)
@@ -680,25 +674,6 @@ def plain(o):
     return o
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description="Netcasso spec from CDP/LLDP output and configs")
-    ap.add_argument("captures", nargs="*")
-    ap.add_argument("-o", "--output", required=True)
-    ap.add_argument("--title")
-    ap.add_argument("--csv")
-    ap.add_argument("--anonymize", action="store_true")
-    ap.add_argument("--keep-domain", action="store_true")
-    ap.add_argument("--no-endpoints", action="store_true", help="drop phones/PCs seen only as neighbours")
-    args = ap.parse_args(argv)
-    if not args.captures and not args.csv:
-        ap.error("give at least one capture file or --csv")
-    spec, summary, notes = build(args.captures, args)
-    Path(args.output).write_text(yaml.safe_dump(plain(spec), sort_keys=False, allow_unicode=True), encoding="utf-8")
-    print(f"OK   {args.output}: {summary}", file=sys.stderr)
-    for n in notes:
-        print(f"  note  {n}", file=sys.stderr)
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+if __name__ == "__main__":  # python -m netcasso.engine.import_neighbors: the CLI lives in netcasso.cli
+    from ..cli import import_main
+    raise SystemExit(import_main(sys.argv[1:]))

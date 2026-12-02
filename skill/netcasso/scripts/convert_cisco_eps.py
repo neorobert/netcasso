@@ -46,7 +46,7 @@ def main(argv):
             else:
                 failed.append(f.name)
     (out.parent / "cisco-convert-result.json").write_text(
-        json.dumps({"converted": done, "failed": failed}, indent=1), encoding="utf-8")
+        json.dumps({"converted": done, "failed": failed}, indent=1), encoding="utf-8", newline="\n")
     print(f"{len(done)} converted, {len(failed)} failed {failed}")
     return 0
 

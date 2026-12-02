@@ -134,7 +134,7 @@ def main(argv):
     vendors = m.setdefault("vendors", {})
     hints = [h.strip() for h in a.hints.split(",") if h.strip()] or vendors.get(vendor, {}).get("hints", [vendor])
     vendors[vendor] = {"sets": vendors.get(vendor, {}).get("sets", [vendor]), "hints": hints}
-    mpath.write_text(json.dumps(m, indent=2), encoding="utf-8")
+    mpath.write_text(json.dumps(m, indent=2), encoding="utf-8", newline="\n")
     typed = sum(1 for e in entries if e["types"])
     print(f"OK   registered {len(entries)} {vendor} icons ({typed} mapped to node types); hints: {', '.join(hints)}")
     return 0

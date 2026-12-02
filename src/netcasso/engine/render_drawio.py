@@ -17,15 +17,10 @@ real edges glued to their nodes, interface names are edge labels you can drag.
 Layout is the same as render_svg.py. Open in draw.io (desktop or app.diagrams.net); from
 there File > Export as > VSDX gives a Visio file.
 """
-import argparse
 import sys
 import xml.etree.ElementTree as ET
-from pathlib import Path
-
-import yaml
 
 from . import render_svg as R
-from . import validate
 
 PLANE_COLOR = {"data": "blue", "control": "violet", "mgmt": "teal"}
 STATE_COLOR = {"active": "green", "standby": "amber", "degraded": "amber", "down": "red"}
@@ -418,32 +413,6 @@ def build(spec, with_scenes=True):
     return ET.tostring(mxfile, encoding="unicode"), len(pages), warnings
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description="Render a Netcasso spec to draw.io")
-    ap.add_argument("spec")
-    ap.add_argument("-o", "--out")
-    ap.add_argument("--no-scenes", action="store_true")
-    a = ap.parse_args(argv)
-    spec_path = Path(a.spec)
-    try:
-        spec = yaml.safe_load(spec_path.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError) as e:
-        print(f"FAIL {spec_path}: cannot read: {e}")
-        return 1
-    errors, _ = validate.check(spec)
-    if errors:
-        print(f"FAIL {spec_path}: spec has {len(errors)} error(s); run validate.py for details")
-        for e in errors:
-            print(f"  ERROR   {e}")
-        return 1
-    xml, n_pages, warnings = build(spec, with_scenes=not a.no_scenes)
-    out = Path(a.out) if a.out else spec_path.with_suffix(".drawio")
-    out.write_text(xml, encoding="utf-8")
-    print(f"OK   {out}  ({len(xml) // 1024} KB, {n_pages} page(s))")
-    for w in warnings:
-        print(f"  warning {w}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+if __name__ == "__main__":  # python -m netcasso.engine.render_drawio: the CLI lives in netcasso.cli
+    from ..cli import render_drawio_main
+    raise SystemExit(render_drawio_main(sys.argv[1:]))

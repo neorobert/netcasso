@@ -106,12 +106,12 @@ def make_public(root):
         elif pref not in ids:
             del m["preferred"][t]
     m["neutral_defaults"] = {t: v for t, v in m.get("neutral_defaults", {}).items() if v in ids}
-    mp.write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    mp.write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     if (icons / "generic").is_dir():
-        (icons / "generic" / "LICENSE").write_text(GENERIC_LICENSE, encoding="utf-8")
+        (icons / "generic" / "LICENSE").write_text(GENERIC_LICENSE, encoding="utf-8", newline="\n")
     for md in (root / "references").glob("*.md"):
         s = md.read_text(encoding="utf-8")
-        md.write_text(PERSONAL_ONLY.sub("", s), encoding="utf-8")
+        md.write_text(PERSONAL_ONLY.sub("", s), encoding="utf-8", newline="\n")
     # nothing may still ask for a dropped icon
     gone = {i["id"] for i in drop}
     bad = []

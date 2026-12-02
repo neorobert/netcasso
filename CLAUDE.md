@@ -5,15 +5,19 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 `docs/plan/`: read the latest approved phase doc before starting any work.
 
 ## Current state
-- Phases 1–5 are done. m1 (package layout, migration step 1) is on branch `m1-package-layout`.
-  Next are m2–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
+- Phases 1–5 and m1 are done. m2 (library API, migration steps 2–4) is on branch `m2-api`
+  (PR #3). Next are m3–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
 - The engine is the `netcasso` package in `src/netcasso/`: `engine/` (render_svg,
-  render_anim_svg, render_drawio, validate, iconlib, import_neighbors), `resources.py` (the only
+  render_anim_svg, render_drawio, validate, iconlib, import_neighbors), `api.py` (the public
+  functions and result dataclasses, re-exported lazily by `netcasso`), `cli.py` (the old
+  `main()`s: the only place with argparse, `print` and exit codes), `resources.py` (the only
   module that knows where data lives) and `data/` (`schema/`, `icons/`, `examples/` with the demo
   captures in `examples/import/`).
+- No `.layout.json` is written; `--no-cache` is an accepted no-op. Every text write passes
+  `newline="\n"` (a test enforces it).
 - `skill/netcasso/` holds `SKILL.md`, `references/`, `evals/` and `scripts/`. The engine
-  commands there are ~10-line shims: the installed package first, else the repo's `src/` or a
-  built skill's `lib/`. `export.py`, `check_drawio.py`, `add_icons.py`, `bundle_icons.py` and
+  commands there are ~10-line shims that call `netcasso.cli`: the installed package first, else
+  the repo's `src/` or a built skill's `lib/`. `export.py`, `check_drawio.py`, `add_icons.py`, `bundle_icons.py` and
   `convert_cisco_eps.py` stay skill scripts.
 - Repo `tools/`: check_clean, check_data, check_wheel, the icon generators and build_release.
 - Commands still run as files: `python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`,
