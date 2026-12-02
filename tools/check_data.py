@@ -15,8 +15,9 @@ Fails (exit 1) on:
   secret  config lines carrying a password, key or SNMP community, password hashes
           ($1$ $5$ $6$ $8$ $9$) anywhere, and private-key blocks; the value is never
           printed, only a 12-character tag to put in the allowlist;
-  domain  in examples, tests and fixtures only (not in docs or Python code): an FQDN whose
-          domain is not example.com/.net/.org or under .test .invalid .example .local .lab;
+  domain  in examples, tests, fixtures and files given from outside the repo only (not in
+          docs or Python code): an FQDN whose domain is not example.com/.net/.org or under
+          .test .invalid .example .local .lab;
   email   any address except *@users.noreply.github.com and example domains.
 
 Exceptions live in tools/check_data.allow, one per line, each with a reason:
@@ -100,13 +101,16 @@ def domains_apply(path):
     p = path.replace("\\", "/")
     if p.endswith(DOMAIN_SKIP_SUFFIX):
         return False
-    return p.startswith(DOMAIN_SCOPE) or "/fixtures/" in p or p.startswith("/") or p.startswith("../")
+    return p.startswith(DOMAIN_SCOPE) or "/fixtures/" in p
 
 
-def scan_text(path, text):
-    """Findings for one file: list of (line number, kind, reported value)."""
+def scan_text(path, text, check_domains=None):
+    """Findings for one file: list of (line number, kind, reported value).
+
+    Domains are checked where domains_apply(path) says, unless check_domains forces it."""
     found = []
-    check_domains = domains_apply(path)
+    if check_domains is None:
+        check_domains = domains_apply(path)
     for n, line in enumerate(text.splitlines(), 1):
         for m in V4.finditer(line):
             try:
@@ -190,17 +194,18 @@ def tracked_files():
     for rel in git("ls-files", "-z").decode("utf-8").split("\0"):
         p = REPO / rel
         if rel and p.is_file():
-            yield rel, p.read_bytes()
+            yield rel, rel, p.read_bytes(), None
 
 
 def given_files(paths):
+    """Files outside the repo are captures being prepared: every kind applies, domains too."""
     for arg in paths:
         p = Path(arg).resolve()
         try:
-            rel = p.relative_to(REPO).as_posix()
+            rel, outside = p.relative_to(REPO).as_posix(), None
         except ValueError:
-            rel = p.as_posix()                       # outside the repo: a capture being prepared
-        yield rel, p.read_bytes()
+            rel, outside = p.as_posix(), True
+        yield rel, rel, p.read_bytes(), outside
 
 
 def history_blobs():
@@ -223,7 +228,7 @@ def history_blobs():
         sha, _, size = out[pos:nl].decode().split()
         data = out[nl + 1:nl + 1 + int(size)]
         pos = nl + 1 + int(size) + 1
-        yield f"{first_path[sha]}@blob:{sha[:10]}", first_path[sha], data
+        yield f"{first_path[sha]}@blob:{sha[:10]}", first_path[sha], data, None
 
 
 def main(argv=None):
@@ -237,16 +242,15 @@ def main(argv=None):
         if args.history:
             items = history_blobs()
         else:
-            items = ((rel, rel, data) for rel, data in
-                     (given_files(args.paths) if args.paths else tracked_files()))
+            items = given_files(args.paths) if args.paths else tracked_files()
         problems, files = [], 0
         skip = ALLOW_FILE.relative_to(REPO).as_posix()
-        for label, rel, data in items:
+        for label, rel, data, force_domains in items:
             text = decode(data)
             if text is None or rel == skip:
                 continue
             files += 1
-            for n, kind, value in scan_text(rel, text):
+            for n, kind, value in scan_text(rel, text, force_domains):
                 if not allowed(rules, rel, kind, value):
                     problems.append(f"{label}:{n} {kind} {value}")
     except (ValueError, RuntimeError) as e:
