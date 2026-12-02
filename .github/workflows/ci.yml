@@ -81,7 +81,7 @@ jobs:
             pyproject.toml
       - name: Install
         run: python -m pip install -e . -r requirements-dev.txt -c constraints.txt
-      - name: Tests (golden, importer, check_data; render goldens xfail on Windows, E5)
+      - name: Tests (golden, importer, check_data)
         run: python -m pytest -q -rxX
       - name: Licence and tree hygiene
         run: python tools/check_clean.py

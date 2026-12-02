@@ -49,7 +49,7 @@ def render_svg_main(argv):
         _print_spec_errors(spec_path, e)
         return 1
     out = Path(a.out) if a.out else spec_path.with_suffix(".svg")
-    out.write_text(r.svg, encoding="utf-8")
+    out.write_text(r.svg, encoding="utf-8", newline="\n")
     print(f"OK   {out}  ({len(r.svg) // 1024} KB, {len(r.warnings)} layout warning(s))")
     for w in r.warnings:
         print(f"  warning {w}")
@@ -74,7 +74,7 @@ def render_anim_main(argv):
             print(f"FAIL {spec_path}: {e}; use render_svg.py")
         return 1
     out = Path(a.out) if a.out else spec_path.with_name(spec_path.stem + ".anim.svg")
-    out.write_text(r.svg, encoding="utf-8")
+    out.write_text(r.svg, encoding="utf-8", newline="\n")
     print(f"OK   {out}  ({len(r.svg) // 1024} KB, {r.loop_s:.1f} s loop, {len(r.scenes)} scene(s))")
     for s in r.scenes:
         print(f"  {s.t0:5.1f}-{s.t1:5.1f}s  {s.id}: {s.caption}")
@@ -101,7 +101,7 @@ def render_drawio_main(argv):
         _print_spec_errors(spec_path, e)
         return 1
     out = Path(a.out) if a.out else spec_path.with_suffix(".drawio")
-    out.write_text(r.xml, encoding="utf-8")
+    out.write_text(r.xml, encoding="utf-8", newline="\n")
     print(f"OK   {out}  ({len(r.xml) // 1024} KB, {r.pages} page(s))")
     for w in r.warnings:
         print(f"  warning {w}")
@@ -143,7 +143,7 @@ def import_main(argv):
         ap.error("give at least one capture file or --csv")
     spec, summary, notes = import_neighbors.build(args.captures, args)
     text = yaml.safe_dump(import_neighbors.plain(spec), sort_keys=False, allow_unicode=True)
-    Path(args.output).write_text(text, encoding="utf-8")
+    Path(args.output).write_text(text, encoding="utf-8", newline="\n")
     print(f"OK   {args.output}: {summary}", file=sys.stderr)
     for n in notes:
         print(f"  note  {n}", file=sys.stderr)

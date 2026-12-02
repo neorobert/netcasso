@@ -33,7 +33,7 @@ def main(argv):
     html.write_text(f"""<html><head><script>window.mxBasePath='{mx.as_uri()}/src';
 window.mxLoadResources=false;window.mxLoadStylesheets=false;</script>
 <script src="{(mx / 'mxClient.min.js').as_uri()}"></script></head><body style="margin:0"></body></html>""",
-                    encoding="utf-8")
+                    encoding="utf-8", newline="\n")
     from playwright.sync_api import sync_playwright
     xml = src.read_text(encoding="utf-8")
     try:

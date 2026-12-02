@@ -97,3 +97,28 @@ def test_print_and_exit_only_in_cli():
                     and f.value.id in ("sys", "os")):
                 bad.append(f"{p.relative_to(REPO)}:{node.lineno}")
     assert not bad, bad
+
+
+def test_every_write_sets_newline():
+    """Migration step 4 (E5, N-08): text is written with LF on every OS, so every write_text and
+    every text open() for writing passes newline=."""
+    import ast
+    bad = []
+    for top in ("src", "skill", "tools"):
+        for p in sorted((REPO / top).rglob("*.py")):
+            for node in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+                if not isinstance(node, ast.Call):
+                    continue
+                f = node.func
+                kw = {k.arg for k in node.keywords}
+                if isinstance(f, ast.Attribute) and f.attr == "write_text":
+                    if "newline" not in kw:
+                        bad.append(f"{p.relative_to(REPO)}:{node.lineno}")
+                elif (isinstance(f, ast.Name) and f.id == "open") or \
+                        (isinstance(f, ast.Attribute) and f.attr == "open"):
+                    mode = [a for a in node.args[1:2] if isinstance(a, ast.Constant)] + \
+                           [k.value for k in node.keywords if k.arg == "mode" and isinstance(k.value, ast.Constant)]
+                    m = mode[0].value if mode else "r"
+                    if isinstance(m, str) and set(m) & set("wax") and "b" not in m and "newline" not in kw:
+                        bad.append(f"{p.relative_to(REPO)}:{node.lineno}")
+    assert not bad, bad

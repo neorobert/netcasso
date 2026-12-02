@@ -570,9 +570,9 @@ def write_sets():
         d.mkdir(parents=True, exist_ok=True)
         for old in d.glob("*.svg"):
             old.unlink()
-        (d / "LICENSE").write_text(CC0, encoding="utf-8")
+        (d / "LICENSE").write_text(CC0, encoding="utf-8", newline="\n")
         for name, (_, types, title) in DRAWINGS.items():
-            (d / f"{name}.svg").write_text(render(name, style), encoding="utf-8")
+            (d / f"{name}.svg").write_text(render(name, style), encoding="utf-8", newline="\n")
             e = {"id": f"{s}/{name}", "file": f"{s}/{name}.svg", "types": types,
                  "source": "Netcasso (original drawing, tools/make_icons.py)",
                  "license": "CC0-1.0", "attribution": "", "alterable": style == "mono"}
@@ -583,7 +583,7 @@ def write_sets():
     m = json.loads(mp.read_text(encoding="utf-8"))
     keep = [i for i in m["icons"] if i["id"].split("/")[0] not in SETS]
     m["icons"] = entries + keep          # first in the list = searched first within a set
-    mp.write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    mp.write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"OK   {len(entries)} icons in {', '.join(SETS)}; manifest updated")
 
 
@@ -618,7 +618,7 @@ def sheet(path):
             out.append(f'<image x="{cx - iw / 2:.1f}" y="{cy - ih / 2:.1f}" width="{iw:.1f}" height="{ih:.1f}" href="{uri}"/>')
             out.append(f'<text x="{cx:.1f}" y="{cy + 56:.1f}" font-size="12" text-anchor="middle" fill="{ink}">{n}</text>')
     out.append("</svg>")
-    Path(path).write_text("\n".join(out), encoding="utf-8")
+    Path(path).write_text("\n".join(out), encoding="utf-8", newline="\n")
     print(f"OK   sheet {path}")
 
 
