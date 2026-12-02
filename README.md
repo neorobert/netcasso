@@ -26,9 +26,9 @@ pipx install netcasso
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -e . -r requirements-dev.txt -c constraints.txt
 python -m pytest -q
-python scripts/check_clean.py
+python tools/check_clean.py
 python tools/check_data.py
 ```
 

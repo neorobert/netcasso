@@ -28,7 +28,7 @@ import yaml
 REPO = Path(__file__).resolve().parent.parent
 SKILL = REPO / "skill" / "netcasso"
 SCRIPTS = SKILL / "scripts"
-EXAMPLES = SKILL / "examples"
+EXAMPLES = REPO / "src" / "netcasso" / "data" / "examples"
 GOLDEN = Path(__file__).resolve().parent / "golden"
 ENV = {**os.environ, "PYTHONHASHSEED": "0", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
 

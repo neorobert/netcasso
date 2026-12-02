@@ -1,7 +1,7 @@
 # Netcasso topology spec (v1)
 
 One YAML file = one diagram (and its animation scenes). Validated by
-`schemas/topology.schema.json` plus the cross-reference checks in `scripts/validate.py`.
+`lib/netcasso/data/schema/topology.schema.json` plus the cross-reference checks in `scripts/validate.py`.
 
 ```yaml
 netcasso: 1                 # spec version, required

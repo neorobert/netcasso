@@ -15,7 +15,7 @@
 phone `phone-ip` of the same set automatically (manifest `variants`). Other extras are used only
 by name, e.g. most Carbon icons (`icon: carbon/data-center`).
 
-## How a node's icon is chosen (scripts/iconlib.py)
+## How a node's icon is chosen (netcasso.engine.iconlib)
 1. `icon:` on the node, if set.
 2. The manifest's `preferred` icon for the type: the Internet is always the WWW globe of the
    current style (`netcasso/internet`, or `netcasso-mono/internet` with that style).
@@ -30,13 +30,15 @@ Netcasso icon and a vendor prefix on its label ("Huawei SW1"); `validate.py` lis
 Icons are sized by visible area: a wide icon (FEX, cloud) is drawn wider, not smaller.
 
 ## Adding a vendor
+`<icons>` is the icons folder: `lib/netcasso/data/icons/` in a built skill,
+`src/netcasso/data/icons/` in the repository.
 ```
-cp <vendor svgs> assets/icons/paloalto/
+cp <vendor svgs> <icons>/paloalto/
 python3 scripts/add_icons.py paloalto --hints "palo,pa-,panorama" --license "<terms summary>"
 ```
 It renames files to slugs, guesses node types from file names (one default icon per type), adds
 the vendor and its hints to the manifest, and prints the mapping to review. EPS packs: convert
-first with `scripts/convert_cisco_eps.py <folder> assets/icons/<vendor>`. Record the vendor's
+first with `scripts/convert_cisco_eps.py <folder> <icons>/<vendor>`. Record the vendor's
 terms with `--license`: the public build keeps only CC0, Apache-2.0 and Netcasso originals.
 
 ## Naming
@@ -45,7 +47,7 @@ terms with `--license`: the public build keeps only CC0, Apache-2.0 and Netcasso
 In a spec, `icon:` is the path without `.svg`: `icon: netcasso/phone-ip`.
 
 ## Manifest
-`assets/icons/manifest.json` lists every icon:
+`<icons>/manifest.json` lists every icon:
 ```json
 { "id": "netcasso/router", "file": "netcasso/router.svg", "types": ["router"],
   "source": "Netcasso (original drawing, tools/make_icons.py)", "license": "CC0-1.0",
@@ -78,7 +80,7 @@ cut-mark, blocked-port, packet, packet-encap.
 
 ## Packaging
 - Upload limit: 200 files. Each set can live as loose SVGs (working copy) or as one
-  `assets/icons/<set>/_bundle.json`; the renderers read a loose file first, then the bundle.
+  `<icons>/<set>/_bundle.json`; the renderers read a loose file first, then the bundle.
 - `python3 tools/build_release.py` builds, from the working copy, a personal upload
   (`dist/netcasso.skill`, every set, bundled) and the public release (`dist/public/netcasso/`
   plus `dist/netcasso-public.skill`): only icons whose licence is CC0, Apache-2.0 or a Netcasso

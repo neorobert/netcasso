@@ -1,0 +1,5 @@
+# Dependency floors: exactly the lower bounds in pyproject.toml. The min-versions CI job
+# installs these on Python 3.10 and runs the full suite. tests/test_package.py keeps the two
+# files in step.
+PyYAML==6.0.1
+jsonschema==4.18.0

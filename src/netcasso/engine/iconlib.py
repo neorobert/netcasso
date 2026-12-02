@@ -6,24 +6,23 @@ Order for a node without an explicit `icon:`:
      vendor devices included (their labels then carry the vendor); a vendor name only to nodes
      without a vendor of their own
   3. the manifest's `default_sets` (vendor-neutral: Netcasso, then Carbon, then generic)
-Vendors and their name hints live in assets/icons/manifest.json under "vendors"
+Vendors and their name hints live in data/icons/manifest.json under "vendors"
 (scripts/add_icons.py registers a new vendor folder there).
 """
 import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = json.loads((ROOT / "assets" / "icons" / "manifest.json").read_text(encoding="utf-8"))
+from ..resources import ICON_DIR, MANIFEST
+
 VENDORS = MANIFEST.get("vendors", {})
 BY_ID = {i["id"]: i for i in MANIFEST["icons"]}
-ICON_DIR = ROOT / "assets" / "icons"
 _BUNDLES = {}
 
 
 def read_svg(p):
     """Icon file as text, whatever its encoding (UTF-8 with or without BOM, UTF-16)."""
-    raw = Path(p).read_bytes()
+    raw = p.read_bytes() if hasattr(p, "read_bytes") else Path(p).read_bytes()
     if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
         return raw.decode("utf-16")
     return raw.decode("utf-8-sig")
@@ -41,7 +40,7 @@ def icon_text(file):
         b = ICON_DIR / folder / "_bundle.json"
         _BUNDLES[folder] = json.loads(b.read_text(encoding="utf-8")) if b.is_file() else {}
     if name not in _BUNDLES[folder]:
-        raise FileNotFoundError(f"icon {file}: not in assets/icons nor in {folder}/_bundle.json")
+        raise FileNotFoundError(f"icon {file}: not in data/icons nor in {folder}/_bundle.json")
     return _BUNDLES[folder][name]
 
 

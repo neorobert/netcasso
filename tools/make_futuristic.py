@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the two futuristic Netcasso icon sets (original artwork, CC0) from code.
 
-  python3 tools/make_futuristic.py                  # write assets/icons/netcasso-{glass,neon}/ + manifest
+  python3 tools/make_futuristic.py                  # write src/netcasso/data/icons/netcasso-{glass,neon}/ + manifest
   python3 tools/make_futuristic.py --sheet out.svg  # also a contact sheet (both sets, light and dark)
   python3 tools/make_futuristic.py --no-write --sheet out.svg
 
@@ -22,8 +22,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_icons as MI  # noqa: E402  (stroke font, Netcasso drawings, Pen)
 
-ROOT = Path(__file__).resolve().parent.parent
-ICONS = ROOT / "assets" / "icons"
+ROOT = Path(__file__).resolve().parent.parent           # the repo
+ICONS = ROOT / "src" / "netcasso" / "data" / "icons"
 
 ICE, CYAN, CYAN2 = "#E6FBFF", "#38BDF8", "#22D3EE"
 STEEL_LINE = "#6B7C90"

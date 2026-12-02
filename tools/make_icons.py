@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the Netcasso icon sets (original artwork, CC0) from code.
 
-  python3 tools/make_icons.py                 # write assets/icons/netcasso{,-mono}/ + manifest entries
+  python3 tools/make_icons.py                 # write src/netcasso/data/icons/netcasso{,-mono}/ + manifest entries
   python3 tools/make_icons.py --sheet out.svg # also write a contact sheet (light and dark)
 
 One drawing per node type the skill knows, except the 3GPP functions (amf, smf, upf, mme, sgw,
@@ -17,8 +17,8 @@ import json
 import math
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-ICONS = ROOT / "assets" / "icons"
+ROOT = Path(__file__).resolve().parent.parent           # the repo
+ICONS = ROOT / "src" / "netcasso" / "data" / "icons"
 
 # ------------------------------------------------------------------ palette (colour set)
 TOP, BOTTOM, EDGE = "#2E86C6", "#17619A", "#0F4A73"   # body gradient and outline

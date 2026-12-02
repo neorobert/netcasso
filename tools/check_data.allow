@@ -3,7 +3,7 @@
 # The glob is matched against the repo-relative path (* also crosses folders). Values are
 # compared case-insensitively. This file itself is not scanned.
 
-skill/netcasso/examples/import/*    mac     SEP00AABBCCDDEE   # synthetic phone placeholder in the cisco-cdp fixture; changing it would change the goldens
-src/netcasso/data/examples/import/* mac     SEP00AABBCCDDEE   # same fixture after the m1 move
+src/netcasso/data/examples/import/* mac     SEP00AABBCCDDEE   # synthetic phone placeholder in the cisco-cdp fixture; changing it would change the goldens
+skill/netcasso/examples/import/*    mac     SEP00AABBCCDDEE   # same fixture at its pre-m1 path (check_data --history)
 tests/golden/import-campus-cdp/*    mac     SEP00AABBCCDDEE   # rendered from that fixture
 tests/golden/*                      domain  www.w3.org        # SVG and XLink namespace URI in every rendered SVG, not a host
