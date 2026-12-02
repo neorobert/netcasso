@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build Netcasso packages from the working copy (run from anywhere; nothing in the skill changes).
+"""Build Netcasso skill packages from the working copy (run from anywhere; nothing in the tree changes).
 
-  python3 tools/build_release.py                    # both profiles into <skill>/dist
+  python3 tools/build_release.py                    # both profiles into <repo>/dist
   python3 tools/build_release.py --profile public   # one profile
   python3 tools/build_release.py --out D:/releases  # another output folder
 
@@ -15,9 +15,12 @@ Public rules, all read from the manifest so a new pack is excluded until its lic
     Cisco device still gets a "Cisco" label on the neutral icon);
   - drop `<!-- personal-only -->` ... `<!-- /personal-only -->` blocks from references/*.md;
   - refuse to build if an example or eval names a dropped icon.
-Every build copies an allowlist of top-level entries (never Bin/, Vendors_Bin/, dist/ or personal
-notes; evals/ and tools/ go to the public folder only, not into uploads), then validates and renders every example before anything is written; renders
-are kept in dist/renders/<profile>/ for a look.
+Every build copies an allowlist of skill entries (never Bin/, Vendors_Bin/, dist/ or personal
+notes; evals/ goes to the public folder only, not into uploads), the repo's LICENSE and NOTICE,
+and the engine part of the package into lib/netcasso/ (ADR 0010), where the script shims find
+it. The examples are also copied to examples/, the path SKILL.md documents. Then it validates and
+renders every example with the copy's own engine before anything is written; renders are kept
+in dist/renders/<profile>/ for a look.
 """
 import argparse
 import json
@@ -30,34 +33,50 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parent.parent
+SKILL = REPO / "skill" / "netcasso"
+PKG = REPO / "src" / "netcasso"
 NAME = "netcasso"
-TOP_LEVEL = ["SKILL.md", "README.md", "LICENSE", "requirements.txt",
-             "assets", "examples", "references", "schemas", "scripts", "evals", "tools"]
-NOT_UPLOADED = ("evals", "tools")                    # repo-only: tests and maintainer tools
+TOP_LEVEL = ["SKILL.md", "README.md", "requirements.txt", "references", "scripts", "evals"]
+REPO_FILES = ["LICENSE", "NOTICE"]
+NOT_IN_LIB = {"server"}                              # the app's server and front end stay out
+NOT_UPLOADED = ("evals",)                            # repo-only: tests
 SKIP_DIRS = {"__pycache__", "out", "node_modules", ".git"}
 SKIP_FILES = {".DS_Store", "Thumbs.db", "desktop.ini"}
 PUBLIC_LICENSES = {"CC0-1.0", "Apache-2.0"}
 UPLOAD_LIMIT = 200                                   # files in a claude.ai skill upload
-ENV = {**os.environ, "PYTHONUTF8": "1"}              # child scripts print UTF-8 on Windows too
+ENV = {**os.environ, "PYTHONUTF8": "1",              # child scripts print UTF-8 on Windows too
+       "PYTHONDONTWRITEBYTECODE": "1"}               # and leave no __pycache__ in the copy
 PERSONAL_ONLY = re.compile(r"^<!-- personal-only -->\n.*?^<!-- /personal-only -->\n\n?", re.M | re.S)
 GENERIC_LICENSE = """Icons in this folder: SVG Repo downloads marked CC0 1.0, and Netcasso original
 drawings (internet-www, cloud-outline), also CC0 1.0. No conditions, no credit needed.
 """
 
 
+def icons_of(root):
+    return root / "lib" / NAME / "data" / "icons"
+
+
+def _skip(d, names):
+    return [n for n in names if n in SKIP_DIRS or n in SKIP_FILES or n.endswith((".pyc", ".layout.json"))]
+
+
 def copy_skill(dst):
     for name in TOP_LEVEL:
         src = SKILL / name
         if src.is_dir():
-            shutil.copytree(src, dst / name, ignore=lambda d, names: [
-                n for n in names if n in SKIP_DIRS or n in SKIP_FILES or n.endswith((".pyc", ".layout.json"))])
+            shutil.copytree(src, dst / name, ignore=_skip)
         elif src.is_file():
             shutil.copy2(src, dst / name)
+    for name in REPO_FILES:
+        shutil.copy2(REPO / name, dst / name)
+    shutil.copytree(PKG, dst / "lib" / NAME, ignore=lambda d, names: _skip(d, names) + (
+        [n for n in names if n in NOT_IN_LIB] if Path(d) == PKG else []))
+    shutil.copytree(PKG / "data" / "examples", dst / "examples", ignore=_skip)
 
 
 def make_public(root):
-    icons = root / "assets" / "icons"
+    icons = icons_of(root)
     mp = icons / "manifest.json"
     m = json.loads(mp.read_text(encoding="utf-8"))
     keep = [i for i in m["icons"] if i.get("license") in PUBLIC_LICENSES]
@@ -110,15 +129,19 @@ def make_public(root):
     if bad:
         sys.exit("FAIL public build still names removed icons:\n  " + "\n  ".join(bad))
     print(f"  public: kept {len(keep)} icons in {sorted(kept_sets)}; removed {len(drop)}")
-    if not (root / "LICENSE").exists():
-        print("  note: no LICENSE at the skill root yet; the directory requires one before publishing")
 
 
 def check(root, renders):
-    """Validate and render every example of this copy with this copy's own scripts."""
+    """Validate and render every example of this copy with this copy's own scripts and engine."""
+    # PYTHONPATH puts the copy's lib/ ahead of an installed (or editable) netcasso
+    env = {**ENV, "PYTHONPATH": str(root / "lib")}
+    r = subprocess.run([sys.executable, "-c", "import netcasso; print(netcasso.__file__)"],
+                       capture_output=True, text=True, encoding="utf-8", env=env)
+    if r.returncode != 0 or root not in Path(r.stdout.strip()).resolve().parents:
+        sys.exit("FAIL the build copy's engine is not the one imported:\n" + r.stdout + r.stderr)
     exs = sorted((root / "examples").glob("*.yaml")) + sorted((root / "examples").glob("import/*.yaml"))
     r = subprocess.run([sys.executable, "scripts/validate.py", *[str(e.relative_to(root)) for e in exs]],
-                       cwd=root, capture_output=True, text=True, encoding="utf-8", env=ENV)
+                       cwd=root, capture_output=True, text=True, encoding="utf-8", env=env)
     if r.returncode != 0 or "FAIL" in r.stdout:
         sys.exit("FAIL validation in the build copy:\n" + r.stdout + r.stderr)
     warns = [ln.strip() for ln in r.stdout.splitlines() if ln.strip().startswith("warning")]
@@ -126,7 +149,7 @@ def check(root, renders):
     for e in exs:
         out = renders / f"{e.stem}.svg"
         r = subprocess.run([sys.executable, "scripts/render_svg.py", str(e.relative_to(root)), "-o", str(out),
-                            "--no-cache"], cwd=root, capture_output=True, text=True, encoding="utf-8", env=ENV)
+                            "--no-cache"], cwd=root, capture_output=True, text=True, encoding="utf-8", env=env)
         if r.returncode != 0:
             sys.exit(f"FAIL render {e.name}:\n{r.stdout}{r.stderr}")
     print(f"  checked: {len(exs)} examples validate and render ({len(warns)} warnings) -> {renders}")
@@ -139,7 +162,7 @@ def pack(root, target):
         tmp = Path(t) / NAME
         shutil.copytree(root, tmp, ignore=shutil.ignore_patterns(*NOT_UPLOADED))
         # the working copy's bundler: a skill's own bundler refuses to strip itself
-        r = subprocess.run([sys.executable, str(SKILL / "scripts" / "bundle_icons.py"), str(tmp), "--strip"],
+        r = subprocess.run([sys.executable, str(SKILL / "scripts" / "bundle_icons.py"), str(icons_of(tmp)), "--strip"],
                            capture_output=True, text=True, encoding="utf-8", env=ENV)
         if r.returncode != 0:
             sys.exit("FAIL bundling:\n" + r.stdout + r.stderr)
@@ -187,10 +210,10 @@ def build(profile, out):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--profile", choices=["personal", "public", "both"], default="both")
-    ap.add_argument("--out", default=str(SKILL / "dist"), help="default: dist/ in the skill folder (never packaged)")
+    ap.add_argument("--out", default=str(REPO / "dist"), help="default: dist/ in the repo (ignored by git)")
     a = ap.parse_args()
     out = Path(a.out).resolve()
-    if out == SKILL or SKILL in out.parents and out.parts[len(SKILL.parts)] in TOP_LEVEL:
+    if out in (SKILL, PKG) or SKILL in out.parents or PKG in out.parents:
         sys.exit("--out must not be inside a folder that gets packaged")
     for p in (["personal", "public"] if a.profile == "both" else [a.profile]):
         build(p, out)
