@@ -179,6 +179,10 @@ review notes added.
     `referencing` (E6), so the dependency tree has the same shape as the latest one.
   - Ceilings: `<7` and `<5`. If a floor fails, it goes up until the job is green, and the floor
     in `pyproject.toml` is whatever that job installs.
+  - **Result (m1, 2026-12-02):** the first floors held. The `min-versions` job installed
+    PyYAML 6.0.1 and jsonschema 4.18.0 on Python 3.10 and passed the full suite (145 tests).
+    `pyproject.toml` declares `PyYAML>=6.0.1,<7` and `jsonschema>=4.18.0,<5`.
+    `requirements-min.txt` holds the floors, and a test keeps the two in step.
 - **Import fixtures (review note 2).** Decide whether they ship in the wheel or move to
   `tests/`. Recommendation: split them.
   - The two demo sets (`cisco-cdp`, `multivendor-lldp`, 48 KB with their stored specs) ship in
@@ -187,6 +191,8 @@ review notes added.
   - Future contributed captures, the growing corpus of the Phase 1 success measure, go to
     `tests/fixtures/captures/` and never ship.
   - CLAUDE.md's fixture exception is extended to that folder.
+  - **Decided (m1):** split as recommended. `tests/fixtures/captures/README.md` describes the
+    folder, and `tools/check_wheel.py` fails if `tests/` ever reaches the wheel.
 - **Install job (N-05, first form).** On each OS:
   - build the wheel with `pip wheel . --no-deps` (no new `build` dependency);
   - install it into a fresh venv;
@@ -197,8 +203,24 @@ review notes added.
 
   Also one job on an Ubuntu 22.04 runner with the system Python 3.10. The job switches to
   `pipx install` and `netcasso render` in m4, once the entry point exists.
+  - **Built (m1):** `tools/ci_install_check.sh`. Beyond the list above, it also renders with
+    `python -m netcasso.engine.*` from a folder outside the checkout, so the wheel alone is
+    proven.
+  - `tools/check_wheel.py` also fails when anything outside `netcasso/` and its dist-info ships
+    (`tests/`, `skill/`, `tools/`) and when LICENSE or NOTICE is missing from the dist-info.
+  - The 22.04 job carries a note: if that runner is retired, the same steps run in an
+    `ubuntu:22.04` container.
+  - First run: the wheel is 290 KB and installs on Linux, Windows, macOS and 22.04's system
+    Python 3.10.12 with its own pip.
 - **Constraints file (N-09).** `constraints.txt` with exact pins and hashes, used by CI. How it
   is generated is open (O-P4-2): `pip-compile` would be a new dev dependency.
+  - **Decided at m1 approval:** exact pins, **no hashes**, used with `-c` by CI and the install
+    check.
+  - The pins cover the full set for Python 3.10–3.14 on three OSes, with `python_version` and
+    `sys_platform` markers. rpds-py 2026.x dropped 3.10, so 3.10 keeps 0.30.0.
+  - Dependabot for pip comes later.
+  - Hashes, if wanted, come via pip-tools as a dev-only dependency, decided later. O-P4-2 is
+    closed that way.
 
 **Covers.** Step 1; N-05 (install job, wheel size); N-06 (`requires-python`, 22.04 job); N-09
 (floors job, constraints); N-11 (wheel contents); N-14.
@@ -614,7 +636,7 @@ acceptance test is first run by hand.
 | N-06 | P5, m1 | P5 | |
 | N-07 | m5 | m10 | The CI bench is report-only; targets checked by hand at release. Phase 2 updated at approval |
 | N-08 | m2, m3 | m3 | PNG excluded |
-| N-09 | m1 | m1 | Hash generation for `constraints.txt` is open (O-P4-2) |
+| N-09 | m1 | m1 | Exact pins without hashes (O-P4-2 closed in m1); hashes via pip-tools later, if wanted |
 | N-10 | P5 | P5 | |
 | N-11 | P5, m1, m7, m10 | m10 | Tree P5, wheel m1, default renders m7, notices m10 |
 | N-12 | m5 | m5, m10 | Built and fully checked in m5; later UI milestones keep to the checklist; a 15-minute keyboard and contrast pass at release |
@@ -675,8 +697,9 @@ acceptance test is first run by hand.
   Decided in P5.
 - **O-P4-1**: whether to reserve the PyPI name early with a placeholder release (outward-facing;
   your call).
-- **O-P4-2**: how `constraints.txt` gets its hashes. `pip-compile` is a new dev dependency;
-  `pip download` plus `pip hash` in a small script needs none. Decided in m1.
+- ~~**O-P4-2**~~: closed in m1. `constraints.txt` has exact pins without hashes, with
+  Dependabot for pip later. Hashes, if wanted, come via pip-tools as a dev-only dependency,
+  decided later.
 - **O-P4-3**: the CI minutes left on the private plan. If P5 runs short, the public switch moves
   earlier or Windows and macOS run less often.
 - **O-P4-4**: publish to PyPI by hand or by trusted publishing from CI. Decided in m10.
