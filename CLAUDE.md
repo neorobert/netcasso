@@ -64,6 +64,8 @@ pip install -r skill/netcasso/requirements.txt pytest
 python -m pytest -q                         # golden tests
 python -m pytest -q --update-golden         # only when a change is intended and explained
 python skill/netcasso/scripts/validate.py skill/netcasso/examples/*.yaml
+python scripts/check_clean.py               # licence and tree hygiene
+python tools/check_data.py                  # data hygiene (N-10); --history for all commits
 ```
 
 ## Tests

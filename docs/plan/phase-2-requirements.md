@@ -176,3 +176,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 2. N-07: the CI bench is report-only; the targets are checked by hand at release.
 3. N-12: the manual checklist runs in the editor milestone (m5) and stays in force after it. The
    per-release check stays, as a 15-minute keyboard and contrast pass by hand at release (m10).
+4. N-10 (Phase 5 review): the check also flags Huawei and Cisco phone (`SEP…`) MAC forms,
+   `crypto isakmp` and SNMPv3 keys, crypt password hashes anywhere, FQDNs outside example
+   domains in example, test and fixture data, and emails other than GitHub noreply and example
+   domains.

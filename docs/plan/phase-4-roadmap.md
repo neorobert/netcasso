@@ -79,21 +79,35 @@ tests on Windows, macOS and Linux. Windows problems then show up against today's
   rules, how to anonymize and contribute a capture, and one branch with small commits per change.
 - `SECURITY.md`: how to report a vulnerability privately (GitHub private advisories). The app
   handles pasted configs, so this is needed from the first public day.
+- `CODE_OF_CONDUCT.md`: Contributor Covenant 3.0; the contact is a placeholder you fill in.
 - `.github/ISSUE_TEMPLATE/`: bug report, "capture not recognised" (with an anonymization
   checklist and a warning never to paste secrets), and feature request. `config.yml` turns off
-  blank issues.
-- **N-10 data-hygiene check**, `tools/check_data.py` (stdlib only): addresses outside RFC 5737,
-  RFC 1918, RFC 3849 and loopback; universally administered MACs; secret-looking strings. It has
-  a reviewed allowlist file. It runs in CI and can be used as a pre-commit hook.
+  blank issues. A pull request template with the checklist: tests, `check_clean`,
+  `check_data`, golden diffs explained.
+- **N-10 data-hygiene check**, `tools/check_data.py` (stdlib only).
+  - Global IPv4 and IPv6 outside RFC 5737 and RFC 3849.
+  - Universally administered unicast MACs, in colon, dash, Cisco dotted, Huawei
+    `xxxx-xxxx-xxxx` and Cisco phone `SEP<12 hex>` forms.
+  - Secrets: config lines (IOS, FortiOS, Junos, VRP, SNMPv3, `crypto isakmp key`), crypt
+    password hashes anywhere, and private-key blocks. Values are never printed.
+  - FQDNs outside example domains, in example, test and fixture data only.
+  - Emails other than GitHub noreply and example domains.
+  - `--history` scans every blob reachable from any ref.
+  - A reviewed allowlist, `tools/check_data.allow`, where each entry has a reason. The check runs
+    in CI and can be used as a pre-commit hook.
 - **CI** (`.github/workflows/ci.yml`, GitHub Actions; actions pinned by commit SHA):
   - Linux: Python 3.10, 3.11, 3.12, 3.13 and 3.14 (N-06).
   - Windows and macOS: 3.10 and 3.14.
   - Each job: install `requirements-dev.txt`, run `pytest -q`, `scripts/check_clean.py`,
     `validate.py` on every example, and `tools/check_data.py`.
+  - The workflow token is read-only (`permissions: contents: read`), and checkout keeps no
+    credentials.
 - **Windows golden tests (E5).** Today `Path.write_text` writes CRLF on Windows, so every render
   golden fails there until step 4 (m2). The render golden tests are marked
-  `xfail(strict=True)` on Windows only, with the reason "E5, fixed by migration step 4". Strict
-  means CI fails if they start passing, so the marker can't outlive the fix. m2 removes it.
+  `xfail(strict=True, raises=E5LineEndings)` on Windows only, with the reason "E5, fixed by
+  migration step 4". `E5LineEndings` is raised only when line endings are the sole difference,
+  so a crash or a real diff still fails. Strict means CI fails if they start passing, so the
+  marker can't outlive the fix. m2 removes it.
   The importer test already passes on Windows, because `read_text` folds line endings. This is a
   test-harness change only: no golden and no engine file changes.
 - **CI minutes.** The repo is private, so GitHub Actions minutes are limited, and Windows and
@@ -104,9 +118,14 @@ tests on Windows, macOS and Linux. Windows problems then show up against today's
   - The last step of P5, making the repo public, removes the limit. From then on, all three OSes
     run on every push.
 - **Last step: make the repo public.** Only after `LICENSE`, `README.md` and `CONTRIBUTING.md`
-  are merged. Before switching:
-  - run `check_data.py` and `check_clean.py` over every commit in the history, not only the tip;
-  - you review the list of findings.
+  are merged. Before switching, you run
+  [`pre-publication-checklist.md`](pre-publication-checklist.md):
+  - history-wide scans for emails, forbidden paths, vendor icon folders and personal-only
+    markers;
+  - `check_data.py --history` and `check_clean.py`;
+  - moving `prompts/` out;
+  - your name in README and `authors`;
+  - the CoC contact, private vulnerability reporting and Dependabot for GitHub Actions.
 
   Making the repo public is an outward-facing action: it needs your explicit go-ahead on the day.
 
