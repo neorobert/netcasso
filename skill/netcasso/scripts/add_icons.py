@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Register a folder of vendor icons in assets/icons/manifest.json.
+"""Register a folder of vendor icons in the icons manifest (netcasso/data/icons/manifest.json).
 
 Usage:
   python3 scripts/add_icons.py <vendor> [--hints "word,word"] [--license TEXT] [--attribution TEXT]
                                [--alterable] [--dry-run]
 
-  <vendor>       folder name under assets/icons/ (e.g. fortinet, paloalto, huawei, juniper)
+  <vendor>       folder name under the icons folder (e.g. fortinet, paloalto, huawei, juniper)
   --hints        words in a node's model/label that mean this vendor (e.g. "forti,fg-,fgt")
   --license      licence or terms summary stored with every icon (default: "check vendor terms")
   --attribution  credit line shown in the legend (default: "Icons: <Vendor>")
@@ -24,8 +24,19 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-ICONS = ROOT / "assets" / "icons"
+try:  # the installed package first (pip install -e . in the repo)
+    import netcasso  # noqa: F401
+except ImportError:  # else a built skill's lib/ or the repo's src/
+    _here = Path(__file__).resolve().parent
+    for _lib in (_here.parent / "lib", _here.parent.parent.parent / "src"):
+        if (_lib / "netcasso" / "__init__.py").is_file():
+            sys.path.insert(0, str(_lib))
+            break
+from netcasso import resources  # noqa: E402
+
+# the package's icons folder (src/netcasso/data/icons in the repo); step 9 moves this to the
+# user icons folder (ADR 0012)
+ICONS = Path(str(resources.ICON_DIR))
 
 # file-name keyword -> node types (first match wins; order matters)
 GUESS = [

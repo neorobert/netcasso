@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Licence and hygiene audit for the public Netcasso tree (stdlib only).
 
-  python scripts/check_clean.py                 # checks skill/netcasso in this repo
-  python scripts/check_clean.py path/to/skill   # checks another skill root
+  python tools/check_clean.py                   # checks this repo (package icons, skill and src docs)
+  python tools/check_clean.py path/to/tree      # checks another tree: a built skill (lib/netcasso/)
+                                                # or a source tree (src/netcasso/)
 
 Fails (exit 1) when:
   - a manifest icon entry has a licence other than CC0-1.0 or Apache-2.0,
@@ -19,6 +20,7 @@ from pathlib import Path
 
 ALLOWED = {"CC0-1.0", "Apache-2.0"}
 ALWAYS_KEPT_DIRS = {"overlays"}        # kept by build_release.py; its entries are checked like the rest
+ICONS = ("src/netcasso/data/icons", "lib/netcasso/data/icons")   # repo checkout, built skill
 MARKER = re.compile(r"^\s*<!--\s*/?personal-only\s*-->\s*$")
 REPO = Path(__file__).resolve().parent.parent
 
@@ -32,7 +34,7 @@ def forbidden(rel, is_dir=False):
 
 
 def check_icons(root, fail):
-    icons = root / "assets" / "icons"
+    icons = next((root / i for i in ICONS if (root / i).is_dir()), root / ICONS[0])
     mp = icons / "manifest.json"
     if not mp.is_file():
         fail(f"{mp}: manifest missing")
@@ -58,7 +60,7 @@ def check_icons(root, fail):
 
 
 def check_markers(root, fail):
-    for md in sorted(root.rglob("*.md")):
+    for md in sorted(p for p in root.rglob("*.md") if ".venv" not in p.parts and ".git" not in p.parts):
         for n, line in enumerate(md.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             if MARKER.match(line):
                 fail(f"{md.relative_to(root)}:{n}: personal-only marker")
@@ -84,7 +86,7 @@ def check_tracked(root, fail):
 
 
 def main(argv):
-    root = Path(argv[0]) if argv else REPO / "skill" / "netcasso"
+    root = Path(argv[0]) if argv else REPO
     if not root.is_dir():
         print(f"FAIL {root}: not a directory")
         return 1

@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/convert_cisco_eps.py <eps-folder> [out-folder]
   eps-folder  an extracted copy of vendor-raw/cisco/cisco-icons-eps.zip
-  out-folder  default assets/icons/cisco
+  out-folder  default src/netcasso/data/icons/cisco (repo checkout)
 
 Pipeline per file: Ghostscript (EPS -> PDF, cropped to the bounding box) then
 pdftocairo (PDF -> SVG). Pure format conversion: no recolouring, scaling or cropping
@@ -28,7 +28,7 @@ def main(argv):
         print(__doc__)
         return 1
     src = Path(argv[0])
-    out = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent / "assets/icons/cisco"
+    out = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parents[3] / "src/netcasso/data/icons/cisco"
     out.mkdir(parents=True, exist_ok=True)
     done, failed = {}, []
     with tempfile.TemporaryDirectory() as tmp:

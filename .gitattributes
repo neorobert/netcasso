@@ -1,3 +1,4 @@
 * text=auto eol=lf
 tests/golden/** -text
-skill/netcasso/examples/import/**/*.txt -text
+src/netcasso/data/examples/import/**/*.txt -text
+tests/fixtures/captures/** -text
