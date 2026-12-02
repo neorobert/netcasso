@@ -1,8 +1,8 @@
 # Netcasso app: Phase 4, roadmap
 
-Status: **draft 2026-12-02**, not yet approved. Builds on [Phase 1](phase-1-project-definition.md),
+Status: **approved 2026-12-02**, with the changes listed in section 8. Builds on [Phase 1](phase-1-project-definition.md),
 [Phase 2](phase-2-requirements.md) and [Phase 3](phase-3-architecture.md) (all approved) and the
-ADRs in [`docs/adr/`](../adr/). It also includes the review notes of 2026-12-02 (section 8).
+ADRs in [`docs/adr/`](../adr/).
 
 This document orders the work from here to v0.1. It contains no code. Phase 5 (repo setup and
 CI) comes first, then the build milestones m1 to m10.
@@ -16,7 +16,9 @@ CI) comes first, then the build milestones m1 to m10.
 - **Migration steps.** The ten steps of Phase 3 section 3.4 are done in order. Each one is
   finished inside a single milestone (table in 1.1).
 - **Checks.** Each N- check lands in the milestone that builds its feature. There is no separate
-  hardening milestone at the end.
+  hardening milestone. The release milestone (m10) runs only the checks that can't happen
+  earlier: the timed clean-VM install, Safari, Chrome and Edge as the Windows default browser,
+  and the N-07 targets.
 - **Definition of done.** Every milestone ends with a checklist you can run by hand, then done /
   decided / open. Then work stops until you give the go-ahead.
 - **Goldens.** Only the two planned golden changes happen: the `import-dc-lldp` regeneration (m3)
@@ -51,8 +53,8 @@ CI) comes first, then the build milestones m1 to m10.
 | m7 | Style controls and YAML round-trip | 8 | 8–10 | 1 |
 | m8 | User icons folder, skill build, animated SVG and draw.io downloads | 9 | 10–12 | 1 |
 | m9 | PNG and browser tests | 10 | 12–16 | 1.5 |
-| m10 | Docs and v0.1 release | none | 10–14 | 1.5 |
-| | **Total** | | **110–144** | **13** (16 with contingency, section 6) |
+| m10 | Docs and v0.1 release | none | 8–12 | 1 |
+| | **Total** | | **108–142** | **12.5** (15 with contingency, section 6) |
 
 The walking skeleton lands in m4, the fourth build milestone. It can't come earlier: pasting a
 capture needs in-memory import (step 6, m3), and that needs the package (m1) and the API (m2).
@@ -515,20 +517,21 @@ moves to v0.2. Chromium and Firefox stay required (R-14).
   - an icon licence note (R-29);
   - `THIRD-PARTY.md` notices (N-11), and an "About / licences" page served by the app;
   - `CHANGELOG.md`.
-- Release checks, by hand, from a checklist kept in `docs/`:
+- Release checks, by hand, from a checklist kept in `docs/`. Only checks that need the
+  finished app or a clean machine are here; every other N- check was done in its feature
+  milestone (N-01 and the CSP in m4, N-05 install jobs in P5 and m1, N-12 in m5, N-13 in m6).
   - clean VM per OS: `pipx install` to first diagram in under 5 minutes, timed (R-01, N-05);
   - J1 and J4 in Firefox, Chrome or Edge, and Safari, including one manual Safari PNG check
     (N-04, R-30);
   - **Chrome and Edge as the Windows default browser**: the `#k=` fragment survives (the open
     point of ADR 0013);
-  - the N-12 checklist (keyboard only, contrast, reduced motion);
-  - the N-07 targets, checked against the bench numbers on the reference runner;
-  - `unshare -rn` over J1–J5 (N-01 a).
+  - **the N-07 targets**, checked by hand against the report-only bench numbers on the
+    reference runner.
 - Version `0.1.0`, a tag, and a PyPI upload. Publishing is outward-facing: you do it, or you
   approve each step. Trusted publishing from CI is an option to decide then (O-P4-4).
 
-**Covers.** R-01 and R-29; N-01 (a), N-04, N-05, N-07, N-11 and N-12 (manual release checks);
-ADR 0013's open point.
+**Covers.** R-01 and R-29; N-04 (browser smoke test), N-05 (timed install), N-07 (targets) and
+N-11 (notices); ADR 0013's open point.
 
 **Depends on.** m1–m9.
 
@@ -575,18 +578,18 @@ acceptance test is first run by hand.
 
 | ID | Lands | Checked | Note |
 |---|---|---|---|
-| N-01 | m4 | m4, m10 | (b) and (c) automated in m4; (a) by hand in m4 and at release |
+| N-01 | m4 | m4 | (a), (b) and (c) with the server, including the CSP |
 | N-02 | m4 | m4 | Every 4.4 row tested |
 | N-03 | m2, m4, m6 | m6 | No cache m2, log rule m4, canary test m6 |
 | N-04 | P5 | m10 | CI from P5; browser smoke test at release |
-| N-05 | m1, m4 | m10 | Install job m1, pipx form m4, timed at release |
+| N-05 | P5, m1, m4 | m1, m10 | CI on three OSes P5, install job m1, pipx form m4, clean-VM timing at release |
 | N-06 | P5, m1 | P5 | |
-| N-07 | m5 | m10 | **Flag:** the CI bench is report-only (section 8), which differs from Phase 2's "fails above target". Phase 2 needs updating at approval |
+| N-07 | m5 | m10 | The CI bench is report-only; targets checked by hand at release. Phase 2 updated at approval |
 | N-08 | m2, m3 | m3 | PNG excluded |
 | N-09 | m1 | m1 | Hash generation for `constraints.txt` is open (O-P4-2) |
 | N-10 | P5 | P5 | |
 | N-11 | P5, m1, m7, m10 | m10 | Tree P5, wheel m1, default renders m7, notices m10 |
-| N-12 | m5 | m5, m10 | Every UI milestone after m5 keeps to the same checklist |
+| N-12 | m5 | m5 | Full pass in m5; every later UI milestone keeps to the same checklist. Phase 2 updated at approval |
 | N-13 | m4, m6, m8 | m6 | Body limits m4, input robustness m6, icon paths m8 |
 | N-14 | P5–m10 | every milestone | |
 
@@ -605,12 +608,14 @@ acceptance test is first run by hand.
 | R-28 | m3, m6 | |
 | R-29 | m10 | |
 | R-30 | m9, m10 | WebKit job m9, manual Safari check m10 |
-| R-31 | m8 | Folder, overlay and `add_icons`. The read-only UI listing is cut (section 8) |
+| R-31 | m8 | Folder, overlay and `add_icons`. The read-only UI listing is cut (section 8; now R-48, later) |
 
-**Flags.** No must is left without a milestone. Two items need a Phase 2 edit when this plan is
-approved:
-- N-07: the bench becomes report-only in CI.
-- R-22, R-23, R-26 and R-27, plus the R-31 UI listing: they move to "later".
+**Flags.** No must is left without a milestone. Three Phase 2 items changed at approval
+(Phase 2, section 8):
+- N-07: the bench is report-only in CI; the targets are checked by hand at release.
+- N-12: the checklist runs in the editor milestone and stays in force after it, instead of
+  once per release.
+- R-22, R-23, R-26 and R-27, plus the R-31 UI listing: moved to "later".
 
 ## 5. Done / decided / open
 
@@ -631,6 +636,10 @@ approved:
 - The demo captures ship in the wheel; contributed corpus captures go to `tests/` and don't ship.
 - Wheels are built with `pip wheel` (no `build` dependency).
 - The N-07 bench is report-only in CI, and its targets are checked by hand at release.
+- m10 stays as the release milestone, without hardening work: it holds the docs, the timed
+  install, the browser and Windows-default checks, the N-07 targets and the publication.
+- While the repo is private, Windows and macOS CI run only on pull requests to `main` and on
+  manual dispatch; Linux runs on every push. Going public at the end of P5 lifts this.
 - Cuts: R-22, R-23, R-26, R-27, and the R-31 UI listing.
 
 ### Open
@@ -647,9 +656,11 @@ approved:
 
 ## 6. Total
 
-The planned total is **13 weekends** (110–144 hours). Solo work with a day job slips, and the
-three 1.5-weekend milestones (m3, m4, m9) carry most of the uncertainty. **Plan on 16 weekends**,
-about four months at one weekend a week with a few weeks off.
+The planned total is **12.5 weekends** (108–142 hours): P5, m1, m2 and m5–m8 at one weekend,
+m3, m4 and m9 at 1.5, and m10 at one now that it holds no hardening work. Solo work with a day
+job slips, and the three 1.5-weekend milestones carry most of the uncertainty. **Plan on 15
+weekends** (about 20 % contingency), close to four months at one weekend a week with a few weeks
+off.
 
 ## 7. What I would cut to shorten the path
 
@@ -670,21 +681,23 @@ Further cuts, in the order I'd take them:
 Things I would **not** cut, even under pressure: the server checks and their tests (N-02), the
 canary test (N-03), and the browser test job. Each one guards a claim the README makes.
 
-## 8. Review notes included (2026-12-02)
+## 8. Changes at approval (2026-12-02)
 
-These came with the review of the first draft of this roadmap and are already applied above.
-1. N- checks land with their features: N-01 offline and CSP in m4, N-13 in m6, N-05 install jobs
-   in P5 and m1, the N-12 pass in m5, the Chrome and Edge check in the release milestone (m10).
-   No separate hardening milestone.
+1. No hardening milestone. Each N- check lands with its feature: N-01 offline and the CSP in m4,
+   N-13 in m6, N-05 install jobs in P5 and m1, the N-12 pass in m5. m10 stays as the final
+   milestone, docs and v0.1 release, and keeps only the checks that need the finished app: the
+   timed clean-VM install, Safari, Chrome and Edge as the Windows default browser, and the N-07
+   targets. m10 drops to one weekend; no renumbering was needed.
 2. Cuts to "later": R-22, R-23, R-26, R-27, and the R-31 UI listing. R-20, the manual render
    mode and WebKit in the browser job are kept.
 3. P5 has the CI-minutes note: while the repo is private, Windows and macOS run only on pull
    requests to `main` and on manual dispatch, and Linux runs on every push. P5's last step makes
-   the repo public, after the licence, README and CONTRIBUTING exist.
-4. The N-07 bench in CI is report-only; the target is checked by hand at release.
-5. Total recomputed (section 6).
+   the repo public, after the licence, README and CONTRIBUTING exist, which removes the limit.
+4. The N-07 bench in CI is report-only (prints numbers, never fails); the target is checked by
+   hand at release.
+5. Total recomputed: 12.5 weekends planned, 15 with contingency (section 6).
 
-When this plan is approved, these files get updated in the same commit:
-- `phase-2-requirements.md`: N-07's check, and the cuts moved to "later";
+Updated in the same commit:
+- `phase-2-requirements.md`: N-07's and N-12's checks, and the cuts moved to "later";
 - `CLAUDE.md`: the current-state line, and the fixture exception extended to
   `tests/fixtures/captures/`.

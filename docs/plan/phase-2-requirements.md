@@ -1,6 +1,7 @@
 # Netcasso app: Phase 2, requirements
 
-Status: approved 2026-12-01, with the changes listed in section 6. Builds on the
+Status: approved 2026-12-01, with the changes listed in section 6 (and sections 7 and 8 for
+later changes). Builds on the
 [Phase 1 project definition](phase-1-project-definition.md) (approved 2026-12-01).
 
 This document says what v0.1 must do and how we check it. It does not say how it is built:
@@ -63,16 +64,12 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 |---|---|---|
 | R-20 | Validation errors also give a line number and jump to that line in the editor. | J4 |
 | R-21 | Running-config in the same capture for LAG/vPC/link IPs (Cisco, as the importer supports today). | J1 |
-| R-22 | "Download all" as one zip (spec + SVG + draw.io, plus animated SVG and PNG where available). | J1, J5 |
-| R-23 | Preview pan and zoom with fit-to-window, for diagrams above ~30 nodes. | J1, J3 |
 | R-24 | Warn before closing or reloading the tab with unsaved edits (stateless: a closed tab loses them). | all |
 | R-25 | An error for unrecognised input links to a local page that explains how to anonymize a capture and contribute it as a fixture. | J1 |
-| R-26 | Per-scene static SVG download (`render_svg --scene`). | J4 |
-| R-27 | The animation preview can be paused and stepped by scene. | J4 |
 | R-28 | Import Junos (`show lldp neighbors`) and Huawei VRP (`display lldp neighbor brief`) captures, labelled "experimental" in the UI and docs until the corpus has more captures. | J1 |
 | R-29 | Docs note on icon licences: which sets are CC0 and which Apache-2.0, that carbon can appear as a fallback, the legend credit line, and what to keep when a diagram is redistributed with the legend off or as draw.io. | J1, J2 |
 | R-30 | PNG download in Safari (R-14 covers Firefox and Chrome/Edge). Automated through WebKit in the browser test job, plus one manual Safari check per release (Phase 3, 6.3). | J2 |
-| R-31 | User icons folder: vendor packs registered with `add_icons.py` live in a per-user folder (default under the user config folder; `NETCASSO_ICONS_DIR` overrides it) that the app and CLI read at startup. Same mechanism as the skill build's `--extra-icons`. No management UI; the About page lists active user sets and their licences. Added in Phase 3 (ADR 0012). | J1 |
+| R-31 | User icons folder: vendor packs registered with `add_icons.py` live in a per-user folder (default under the user config folder; `NETCASSO_ICONS_DIR` overrides it) that the app and CLI read at startup. Same mechanism as the skill build's `--extra-icons`. No management UI. Added in Phase 3 (ADR 0012). The About-page listing of user sets moved to later (R-48, Phase 4). | J1 |
 
 ### Later (not v0.1)
 
@@ -86,6 +83,11 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 | R-45 | Direct VSDX or PDF export. | J5 |
 | R-46 | Standalone executables, Docker image, other languages. | — |
 | R-47 | Layout hints in the UI (pin a node, swap tiers) written back as `pos`/`tier` in YAML. | J1 |
+| R-22 | "Download all" as one zip (spec + SVG + draw.io, plus animated SVG and PNG where available) (moved from should in Phase 4). | J1, J5 |
+| R-23 | Preview pan and zoom with fit-to-window, for diagrams above ~30 nodes (moved from should in Phase 4). | J1, J3 |
+| R-26 | Per-scene static SVG download (`render_svg --scene`) (moved from should in Phase 4). | J4 |
+| R-27 | The animation preview can be paused and stepped by scene (moved from should in Phase 4). | J4 |
+| R-48 | The About page lists active user icon sets and their licences (moved from R-31 in Phase 4). | J1 |
 
 ## 3. Non-functional requirements
 
@@ -97,12 +99,12 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 | N-04 | Platforms | Windows 10/11, macOS (latest major version only), Ubuntu LTS (22.04 and 24.04). Browsers: current Firefox, Chrome/Edge, Safari (PNG in Safari is a should, R-30). | CI runs the test suite on all three OSes. A manual smoke test of J1 and J4 per browser before each release. |
 | N-05 | Install | One command: `pipx install <package>`. Pure-Python wheel: no compiler, no Node.js, no browser download. Dependencies may come as binary wheels (`rpds-py`, pulled in by jsonschema, accepted in Phase 3); the CI install check on three OSes covers them. Wheel under 10 MB. Clean machine to first diagram in under 5 minutes (Phase 1 measure), including Ubuntu 22.04 with its stock Python 3.10. | CI job per OS: fresh runner → `pipx install` from the built wheel → `netcasso render` an example. Time it. Check the wheel size in CI. |
 | N-06 | Python | CPython 3.10–3.14 in v0.1. 3.10 stays because Ubuntu 22.04 ships it and the 5-minute install target (N-05) must hold there, even though 3.10 reached end of life in October 2026. **v0.2 drops 3.10.** Today the engine has only been run on 3.14. | CI matrix 3.10–3.14 on Linux, oldest and latest on Windows and macOS, and the N-05 install job on an Ubuntu 22.04 runner with the system Python. Declared in package metadata (`requires-python`). |
-| N-07 | Performance | Reference: GitHub Actions `ubuntu-latest` standard runner, warm app (process already running), static SVG of a synthetic spine-leaf spec. **30 nodes: validate + render ≤ 0.5 s median, ≤ 1 s p95. 100 nodes: ≤ 2 s median, ≤ 3 s p95.** Animated SVG and draw.io: same limits, rendered on download, not on every keystroke. Import of 30 captures ≤ 2 s. App start to page shown ≤ 3 s. | A benchmark script with a committed synthetic-spec generator (generic names and RFC 5737 addresses) runs in CI and fails above target. Today's numbers (F10) include about 1.2 s of process start and show the margin. Meeting the warm targets **depends on P3**. |
+| N-07 | Performance | Reference: GitHub Actions `ubuntu-latest` standard runner, warm app (process already running), static SVG of a synthetic spine-leaf spec. **30 nodes: validate + render ≤ 0.5 s median, ≤ 1 s p95. 100 nodes: ≤ 2 s median, ≤ 3 s p95.** Animated SVG and draw.io: same limits, rendered on download, not on every keystroke. Import of 30 captures ≤ 2 s. App start to page shown ≤ 3 s. | A benchmark script with a committed synthetic-spec generator (generic names and RFC 5737 addresses) runs in CI, report-only: it prints the numbers and never fails. The targets are checked by hand at release (Phase 4). Today's numbers (F10) include about 1.2 s of process start and show the margin. Meeting the warm targets **depends on P3**. |
 | N-08 | Determinism | The same input gives byte-identical output (spec, static SVG, animated SVG, draw.io) regardless of: capture file order or paste order (F1), `PYTHONHASHSEED` (F2), OS (line endings, path separators, float formatting). The byline date is the only variance, and it can be fixed (e.g. `SOURCE_DATE_EPOCH` or a `meta` field: **depends on P3**). PNG is excluded (fonts differ by OS, F8). | Golden tests run on Linux, Windows and macOS with a random hash seed (the `PYTHONHASHSEED=0` pin removed) and with the capture list shuffled. The importer and anim goldens get one deliberate regeneration when F1/F2 are fixed, with the diff explained in the commit. |
 | N-09 | Dependencies | Runtime dependencies stay minimal (today PyYAML, jsonschema) and are declared as ranges with a tested floor and a major-version ceiling. A lock or constraints file with exact pins and hashes is used for CI and release builds. Dev dependencies stay exactly pinned (`requirements-dev.txt`). Playwright is not a runtime dependency. Front-end libraries, if any, are vendored at a pinned version with a recorded checksum and licence. Each new dependency is asked for first. | CI installs from the lock file. A second CI job installs the floor versions. `pip install <wheel>` pulls no Playwright. |
 | N-10 | Data hygiene | An automated check, run in CI and usable as a pre-commit hook, fails on: IPv4/IPv6 outside RFC 5737, RFC 1918, RFC 3849 and loopback; MACs that are not locally administered; secret-looking strings (`password`, `secret`, `community`, `key` followed by a value) in tracked text files. A reviewed allowlist file holds exceptions. Vendor platform strings in importer fixtures stay allowed (CLAUDE.md). It complements `scripts/check_clean.py`, which stays the licence guard. | Add a file with a non-documentation public IPv4 address, a MAC with a universally administered OUI, or `enable secret 5 …`: the check fails and names file and line. The current tree passes. |
 | N-11 | Licence hygiene | `check_clean.py` passes in CI. Only CC0-1.0 and Apache-2.0 icons ship. The built wheel contains no vendor icon set (checked on the artefact, not just the tree). Every bundled third-party file is listed with its licence in a notices file, and the app shows it on an "About / licences" page. The static SVG legend keeps its per-source credit line (F12). Icon licences are explained in the docs (R-29). | CI: `check_clean.py`, then list the wheel and fail on any icon folder not in the manifest's CC0/Apache sets, then diff the notices file against the bundled files. |
-| N-12 | Accessibility | App UI: every control reachable and usable by keyboard, with a visible focus indicator. Text contrast ≥ 4.5:1 (WCAG 2.2 AA) in light and dark. Every form control has a label. Errors are conveyed in text, not by colour alone. The animated preview honours `prefers-reduced-motion` (starts paused). Exported SVG keeps its `<title>`. | Manual checklist per release: complete J1 with keyboard only, check contrast of the theme colours with a contrast checker, turn on reduced motion in the OS. An automated audit tool would be a new dev dependency: ask first. |
+| N-12 | Accessibility | App UI: every control reachable and usable by keyboard, with a visible focus indicator. Text contrast ≥ 4.5:1 (WCAG 2.2 AA) in light and dark. Every form control has a label. Errors are conveyed in text, not by colour alone. The animated preview honours `prefers-reduced-motion` (starts paused). Exported SVG keeps its `<title>`. | Manual checklist, first run in the editor milestone (Phase 4, m5) and kept by every later UI milestone: complete J1 with keyboard only, check contrast of the theme colours with a contrast checker, turn on reduced motion in the OS. An automated audit tool would be a new dev dependency: ask first. |
 | N-13 | Robustness (must) | Malformed YAML, unknown captures, huge input or a renderer exception give a readable error in the UI, and the server keeps running. Input size is capped at 2 MB per file and 25 MB per request. YAML is loaded with `safe_load` only. The browser can never make the server read an arbitrary local path. | Drop a 3 MB capture: refused with a message naming the file. Drop fifteen 1.9 MB files (over 25 MB): refused with a message about the total, and nothing is imported. Paste a YAML bomb (billion laughs): refused or bounded within 2 s. Craft a spec whose icon or path field points to `../../etc/passwd`: no file content appears. |
 | N-14 | Engine reuse | Renderers are not rewritten. Golden tests stay identical, except the deliberate F1/F2 regeneration. `SKILL.md` keeps working until Phase 3 decides where the skill lives. | `pytest -q` green on every commit. The skill's documented commands still run. |
 
@@ -118,7 +120,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 ## 5. Summary
 
 ### Decided
-- v0.1 scope: 17 must requirements (R-01–R-17), 11 should, 8 later (12 should after R-31 was added in Phase 3).
+- v0.1 scope: 17 must requirements (R-01–R-17), 11 should, 8 later (12 should after R-31 was added in Phase 3; 8 should and 13 later after the Phase 4 cuts).
 - The spec is the single source of truth. UI choices are written into the YAML, and the user's
   comments and key order survive, or the UI warns first (R-05).
 - The CLI is part of v0.1, limited to `import`, `validate` and `render` (R-17).
@@ -166,3 +168,11 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 3. R-31 added (should): user icons folder.
 4. R-30: automated through WebKit in a dev-only Playwright job; one manual Safari check stays.
 5. O1–O4 and O6 closed by [Phase 3](phase-3-architecture.md).
+
+## 8. Changes from Phase 4 (2026-12-02)
+
+1. Cuts to later: R-22 (download all), R-23 (pan and zoom), R-26 (per-scene SVG download), R-27
+   (pause and step), and the About-page listing of user icon sets from R-31 (now R-48).
+2. N-07: the CI bench is report-only; the targets are checked by hand at release.
+3. N-12: the manual checklist runs in the editor milestone and stays in force after it, instead
+   of once per release.

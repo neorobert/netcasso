@@ -5,6 +5,9 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 `docs/plan/`: read the latest approved phase doc before starting any work.
 
 ## Current state
+- Phases 1–4 are approved. Next is Phase 5 (licence, README, CONTRIBUTING, issue templates, CI
+  on Windows, macOS and Linux), then build milestones m1–m10 as ordered in
+  `docs/plan/phase-4-roadmap.md`.
 - `skill/netcasso/` is the engine as it shipped as a Claude skill: `scripts/` (validate,
   render_svg, render_anim_svg, render_drawio, export, import_neighbors, iconlib, add_icons,
   bundle_icons), `schemas/topology.schema.json`, `references/`, `examples/`, `assets/icons/`,
@@ -34,7 +37,8 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 - Example and test data is always generic: placeholder names (CORE-01, FW-A, SW1) and
   documentation addresses (RFC 5737, RFC 1918, RFC 3849). Never real hostnames, sites,
   addresses, serials or device models.
-- Exception: importer fixtures under examples/import/ may contain vendor platform strings (e.g.
+- Exception: importer fixtures under examples/import/ (and contributed captures under
+  tests/fixtures/captures/) may contain vendor platform strings (e.g.
   C9200, DCS-7280SR3) because vendor detection reads them. Hostnames, addresses and MACs there
   stay generic.
 - If something looks real, list it and ask. Don't silently rewrite it.
