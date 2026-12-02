@@ -1,0 +1,9 @@
+# Reviewed exceptions for tools/check_data.py. One per line, each with a reason:
+#   <path glob> <kind> <value or secret tag>   # reason
+# The glob is matched against the repo-relative path (* also crosses folders). Values are
+# compared case-insensitively. This file itself is not scanned.
+
+skill/netcasso/examples/import/*    mac     SEP00AABBCCDDEE   # synthetic phone placeholder in the cisco-cdp fixture; changing it would change the goldens
+src/netcasso/data/examples/import/* mac     SEP00AABBCCDDEE   # same fixture after the m1 move
+tests/golden/import-campus-cdp/*    mac     SEP00AABBCCDDEE   # rendered from that fixture
+tests/golden/*                      domain  www.w3.org        # SVG and XLink namespace URI in every rendered SVG, not a host
