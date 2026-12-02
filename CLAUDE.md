@@ -69,6 +69,7 @@ python tools/check_data.py                  # data hygiene (N-10); --history for
 ```
 
 ## Tests
+- Code and tests must run on Python 3.10; CI on 3.10 is the check, the local VM has only 3.14.
 - `tests/golden/` holds the reference output of every example (static SVG, animated SVG,
   draw.io). An engine change must keep them identical, or explain the diff and regenerate them
   deliberately. Never edit a golden file by hand.

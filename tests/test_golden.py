@@ -100,7 +100,7 @@ def test_render_matches_golden(request, tmp_path, spec, name, script, extra):
     run(SCRIPTS / script, spec, "-o", out, *extra, cwd=tmp_path)
     stray = list(tmp_path.glob("*.layout.json")) + list(spec.parent.glob("*.layout.json"))
     assert not stray, f"cache files written: {stray}"
-    raw = out.read_text(encoding="utf-8", newline="")
+    raw = out.read_bytes().decode("utf-8")              # keeps CRLF; works on 3.10
     fresh = neutralise(name, raw)
     golden = GOLDEN / golden_name(spec) / name
     if request.config.getoption("--update-golden"):
@@ -109,7 +109,7 @@ def test_render_matches_golden(request, tmp_path, spec, name, script, extra):
         golden.write_text(raw, encoding="utf-8", newline="")
         return
     assert golden.is_file(), f"missing {golden.relative_to(REPO)}: run pytest --update-golden"
-    expected = neutralise(name, golden.read_text(encoding="utf-8", newline=""))
+    expected = neutralise(name, golden.read_bytes().decode("utf-8"))
     compare(fresh, expected, golden.relative_to(REPO))
 
 
