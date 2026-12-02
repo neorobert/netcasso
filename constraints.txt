@@ -1,0 +1,33 @@
+# Exact versions for CI and release builds (N-09): the full set requirements-dev.txt resolves
+# to on Python 3.10-3.14, Linux, Windows and macOS. No hashes. Use as a constraints file:
+#   python -m pip install -e . -r requirements-dev.txt -c constraints.txt
+# Not used by the min-versions job, which installs the floors instead (requirements-min.txt).
+#
+# Refresh: change requirements-dev.txt, then resolve each Python version, for example
+#   pip install --dry-run --ignore-installed --report r.json --python-version 3.10 \
+#     --only-binary=:all: --target tmp -r requirements-dev.txt
+# and add the marker-gated dependencies by hand (pip evaluates markers for the running
+# interpreter only). Hashes, if wanted, come later via pip-tools as a dev-only dependency
+# (O-P4-2); Dependabot for pip is planned to keep these current.
+
+# direct (same pins as requirements-dev.txt; tests/test_package.py checks they agree)
+PyYAML==6.0.4
+jsonschema==4.26.0
+pytest==9.2.0
+
+# jsonschema
+attrs==26.1.0
+jsonschema-specifications==2025.9.1
+referencing==0.37.0
+rpds-py==0.30.0 ; python_version < "3.11"
+rpds-py==2026.9.1 ; python_version >= "3.11"
+typing-extensions==4.16.0 ; python_version < "3.13"
+
+# pytest
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+colorama==0.4.6 ; sys_platform == "win32"
+exceptiongroup==1.3.2 ; python_version < "3.11"
+tomli==2.5.0 ; python_version < "3.11"

@@ -64,3 +64,18 @@ def test_floors_match_requirements_min():
                      if not line.lstrip().startswith("#"))
     assert set(declared) == {"pyyaml", "jsonschema"}
     assert declared == pinned
+
+
+def _pins(path):
+    out = {}
+    for line in (REPO / path).read_text(encoding="utf-8").splitlines():
+        line = line.split("#")[0].strip()
+        if "==" in line and ";" not in line:
+            name, ver = line.split("==")
+            out[name.strip().lower()] = ver.strip()
+    return out
+
+
+def test_constraints_agree_with_requirements_dev():
+    dev, cons = _pins("requirements-dev.txt"), _pins("constraints.txt")
+    assert dev and all(cons.get(k) == v for k, v in dev.items()), (dev, cons)

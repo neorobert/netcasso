@@ -25,7 +25,7 @@ py="$tmp/venv/bin/python"
 
 "$py" -m pip wheel . --no-deps -w "$tmp/dist"
 "$py" tools/check_wheel.py "$tmp"/dist/*.whl
-"$py" -m pip install "$tmp"/dist/*.whl
+"$py" -m pip install "$tmp"/dist/*.whl -c "$repo/constraints.txt"
 cd "$tmp/out"                                                # away from the checkout from here on
 
 "$py" - <<'EOF'
