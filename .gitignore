@@ -7,6 +7,8 @@ __pycache__/
 # Engine caches and build output
 *.layout.json
 dist/
+build/
+*.egg-info/
 *.skill
 *.tar
 Bin/

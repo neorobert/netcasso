@@ -1,0 +1,36 @@
+[build-system]
+# 77+: SPDX `license` string and `license-files` (PEP 639)
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netcasso"
+dynamic = ["version"]
+description = "Draw and animate network diagrams from a YAML spec, locally in the browser"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Neo Robert" }]
+requires-python = ">=3.10"
+# Floors are the versions the min-versions CI job installs and tests (requirements-min.txt).
+dependencies = [
+    "PyYAML>=6.0.1,<7",
+    "jsonschema>=4.18.0,<5",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: System :: Networking",
+]
+
+[project.urls]
+Source = "https://github.com/neorobert/netcasso"
+
+[tool.setuptools.dynamic]
+version = { attr = "netcasso.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+netcasso = ["data/**/*"]
