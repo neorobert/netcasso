@@ -32,7 +32,7 @@ CI) comes first, then the build milestones m1 to m10.
 | 2 | `api.py`, result dataclasses, `main()` moved into `cli.py` | m2 |
 | 3 | Drop the `.layout.json` write; `--no-cache` becomes a no-op | m2 |
 | 4 | Every output written with `newline="\n"` | m2 |
-| 5 | Sorted flash rings, date precedence, hash-seed pin removed | m3 |
+| 5 | Sorted flash rings (landed early in P5), date precedence, hash-seed pin removed | m3 |
 | 6 | Importer: in-memory captures, sorting, rejections, notes (the planned regeneration) | m3 |
 | 7 | CLI `import|validate|render`; `netcasso` alone starts the app | m4 |
 | 8 | carbon removed from the public `default_sets` | m7 |
@@ -257,10 +257,13 @@ importer works from text and says no clearly.
 
 **Scope**
 - Step 5:
-  - `sorted(changed)` for the flash rings;
+  - `sorted(changed)` for the flash rings: **already done in P5** (commit "Iterate flash-ring
+    targets in sorted order"), because Python 3.10 hashes strings with siphash24 and 3.11+ with
+    siphash13, so even `PYTHONHASHSEED=0` gave 3.10 another ring order. No golden changed;
   - the date precedence `date=`, `meta.date`, `SOURCE_DATE_EPOCH`, then today (ADR 0006),
     including the new optional `meta.date` schema field;
-  - the `PYTHONHASHSEED=0` pin removed from the tests.
+  - the `PYTHONHASHSEED=0` pin removed from the tests. It stays until here, because other set
+    loops may exist that only random seeds will show.
 - Step 6:
   - `Capture(name, text)` objects; `HUAWEI_HINT` passed as an argument;
   - captures sorted by (hostname, text); CSV given as text;
