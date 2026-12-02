@@ -1,0 +1,56 @@
+name: Capture not recognised
+description: The importer rejects or misreads a CDP/LLDP capture or link list.
+labels: [importer]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste a raw capture.** Captures and configs leak hostnames, addresses,
+        serials and sometimes secrets. Anonymize first, as CONTRIBUTING.md describes, and
+        run `python tools/check_data.py <file>` on it. If you can't anonymize it, describe
+        the format instead and leave the capture field empty.
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and software version
+      description: The platform string is useful and allowed (vendor detection reads it).
+      placeholder: "C9200-24P, IOS-XE 17.x"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command that produced the capture
+      placeholder: show lldp neighbors detail
+    validations:
+      required: true
+  - type: textarea
+    id: capture
+    attributes:
+      label: Anonymized capture
+      description: Only after every box below is ticked.
+      render: text
+  - type: textarea
+    id: result
+    attributes:
+      label: What the importer did
+      description: The rejection message, or which devices and links are missing or wrong.
+    validations:
+      required: true
+  - type: checkboxes
+    id: anonymized
+    attributes:
+      label: Anonymization checklist
+      options:
+        - label: Every hostname is replaced with a placeholder, consistently across captures.
+          required: true
+        - label: Every address is in a documentation range (RFC 5737, RFC 1918, RFC 3849).
+          required: true
+        - label: Every MAC is locally administered (first octet 02), consistently.
+          required: true
+        - label: Serials, site names and descriptions naming my organisation are removed.
+          required: true
+        - label: No passwords, keys, password hashes or SNMP communities remain.
+          required: true
+        - label: "`tools/check_data.py` passes on the capture."
+          required: true
