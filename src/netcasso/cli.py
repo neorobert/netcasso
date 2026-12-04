@@ -11,6 +11,7 @@ can't drift apart.
 import argparse
 import datetime
 import sys
+import threading
 import webbrowser
 from pathlib import Path
 
@@ -203,8 +204,14 @@ def _serve(port, open_browser):
     opens), print the URL with the token, open the browser, serve until Ctrl+C."""
     from .server.app import make_server     # imports the engine now, not on the first request
 
+    lock = threading.Lock()
+
     def log(line):
-        print(line, file=sys.stderr, flush=True)
+        # Request threads and the main thread share stderr: one locked write per line, or a
+        # line and its newline can be split by another thread's output.
+        with lock:
+            sys.stderr.write(line + "\n")
+            sys.stderr.flush()
 
     try:
         srv = make_server(port, log=log)
@@ -213,7 +220,7 @@ def _serve(port, open_browser):
         return 1
     try:                                     # Ctrl+C at any point from here stops cleanly
         print(f"Netcasso running at {srv.url}", flush=True)
-        print("Press Ctrl+C to stop.", file=sys.stderr, flush=True)
+        log("Press Ctrl+C to stop.")
         if open_browser:
             try:
                 webbrowser.open(srv.url)
@@ -221,7 +228,7 @@ def _serve(port, open_browser):
                 pass
         srv.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
-        print("Netcasso stopped.", file=sys.stderr)
+        log("Netcasso stopped.")
     finally:
         srv.server_close()
     return 0

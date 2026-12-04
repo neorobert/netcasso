@@ -168,7 +168,12 @@ def test_python_m_netcasso_starts_serves_and_stops():
         port = int(m.group(2))
         with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
             s.sendall(f"GET / HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n\r\n".encode())
-            assert s.recv(64).startswith(b"HTTP/1.0 200")
+            # Read to the end: the server logs a request before it closes the connection,
+            # so after EOF the log line is written and Ctrl+C can't race it.
+            reply = b""
+            while chunk := s.recv(65536):
+                reply += chunk
+            assert reply.startswith(b"HTTP/1.0 200")
     finally:
         if os.name == "nt":
             p.send_signal(signal.CTRL_BREAK_EVENT)

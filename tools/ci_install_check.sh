@@ -51,7 +51,11 @@ done
 
 command -v pipx >/dev/null || { echo "FAIL pipx not found: install it (python -m pip install --user pipx)"; exit 1; }
 export PIPX_HOME="$tmp/pipx/home" PIPX_BIN_DIR="$tmp/pipx/bin" PIPX_MAN_DIR="$tmp/pipx/man"
-pipx install --python "$base" --pip-args "-c $repo/constraints.txt" "$tmp"/dist/*.whl
+# Git Bash turns a /d/a/... argument into D:\a\... only when it stands alone, not inside
+# --pip-args, so give pipx a native path.
+constraints="$repo/constraints.txt"
+command -v cygpath >/dev/null && constraints="$(cygpath -m "$constraints")"
+pipx install --python "$base" --pip-args "-c $constraints" "$tmp"/dist/*.whl
 nc="$PIPX_BIN_DIR/netcasso"
 "$nc" --help
 "$nc" validate "$ex"

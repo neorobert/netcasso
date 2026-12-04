@@ -47,6 +47,8 @@ def call(port, method, path, body=None, token=None):
 
 
 def smoke(exe, folder):
+    if os.name == "nt" and not Path(exe).suffix and Path(exe + ".exe").is_file():
+        exe += ".exe"                    # pipx's launcher; don't rely on Windows adding it
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
     t0 = time.monotonic()
     p = subprocess.Popen([exe, "--no-browser"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
