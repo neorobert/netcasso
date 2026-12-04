@@ -14,7 +14,7 @@ import yaml
 
 from . import api
 from .api import NetcassoError, SpecError
-from .engine import import_neighbors, validate as _validate
+from .engine import validate as _validate
 
 
 def _read_spec(spec_path):
@@ -159,10 +159,21 @@ def import_main(argv):
     args = ap.parse_args(argv)
     if not args.captures and not args.csv:
         ap.error("give at least one capture file or --csv")
-    spec, summary, notes = import_neighbors.build(args.captures, args)
-    text = yaml.safe_dump(import_neighbors.plain(spec), sort_keys=False, allow_unicode=True)
+    # names are file names, not paths: messages and specs never show local folders
+    captures = [api.Capture(Path(p).name, Path(p).read_text(encoding="utf-8", errors="replace"))
+                for p in args.captures]
+    csv_text = Path(args.csv).read_text(encoding="utf-8") if args.csv else None
+    r = api.import_captures(captures, csv_text=csv_text, anonymize=args.anonymize,
+                            keep_domain=args.keep_domain, endpoints=not args.no_endpoints,
+                            title=args.title)
+    for rej in r.rejected:
+        print(f"  rejected  {rej.name}: {rej.reason}. {rej.hint}", file=sys.stderr)
+    if r.spec is None:
+        print(f"FAIL {args.output}: nothing imported, no file written", file=sys.stderr)
+        return 1
+    text = yaml.safe_dump(r.spec, sort_keys=False, allow_unicode=True)
     Path(args.output).write_text(text, encoding="utf-8", newline="\n")
-    print(f"OK   {args.output}: {summary}", file=sys.stderr)
-    for n in notes:
+    print(f"OK   {args.output}: {r.summary}", file=sys.stderr)
+    for n in r.notes:
         print(f"  note  {n}", file=sys.stderr)
     return 0

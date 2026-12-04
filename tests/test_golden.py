@@ -133,13 +133,17 @@ def test_api_matches_golden(spec, name, script, extra):
     assert fresh == expected, f"{golden.relative_to(REPO)} differs from the API's render"
 
 
+@pytest.mark.parametrize("order", ["sorted", "reversed"])
 @pytest.mark.parametrize("spec_stem,captures", sorted(IMPORTS.items()))
-def test_importer_matches_stored_spec(tmp_path, spec_stem, captures):
-    """Freezes the importer's current behaviour on the example captures."""
+def test_importer_matches_stored_spec(tmp_path, spec_stem, captures, order):
+    """Freezes the importer's behaviour on the example captures, through the CLI, in either file
+    order (captures are sorted by hostname inside; every order: tests/test_import.py)."""
     stored = EXAMPLES / "import" / f"{spec_stem}.yaml"
     title = yaml.safe_load(stored.read_text(encoding="utf-8"))["meta"]["title"]
     files = sorted((EXAMPLES / "import" / captures).glob("*.txt"))
     assert files, f"no captures in {captures}/"
+    if order == "reversed":
+        files.reverse()
     out = tmp_path / f"{spec_stem}.yaml"
     run(SCRIPTS / "import_neighbors.py", *files, "-o", out, "--title", title, cwd=tmp_path)
     assert out.read_bytes() == stored.read_bytes(), \

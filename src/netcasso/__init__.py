@@ -1,7 +1,7 @@
 """Netcasso: draw and animate network diagrams from a YAML spec.
 
 The public API (`load_spec`, `validate`, `render_svg`, `render_anim`, `render_drawio`,
-`can_animate`, the result types and `SpecError`) lives in `netcasso.api` and is re-exported here.
+`can_animate`, `import_captures`, the result types and the errors) lives in `netcasso.api` and is re-exported here.
 It is loaded on first use (PEP 562), so `import netcasso` stays light and
 `python -m netcasso.engine.<module>` doesn't import the engine twice.
 """
@@ -11,7 +11,8 @@ __version__ = "0.1.0.dev0"
 _API = frozenset({
     "NetcassoError", "SpecError", "Issue", "Validation", "Render", "SceneSpan", "AnimRender",
     "DrawioRender", "load_spec", "validate", "render_svg", "render_anim", "render_drawio",
-    "can_animate",
+    "can_animate", "CaptureImportError", "Capture", "Note", "Rejection", "ImportResult",
+    "import_captures",
 })
 __all__ = ["__version__", *sorted(_API)]
 

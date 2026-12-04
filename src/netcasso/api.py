@@ -7,8 +7,11 @@ message never quotes the input beyond a line and column (N-03).
 The byline date is resolved here, never in the engine (ADR 0006): the `date=` argument, then
 `meta.date`, then `SOURCE_DATE_EPOCH` (as a UTC date), then today.
 
-Not here yet, added with the migration step that builds them: `import_captures` and its types
-(step 6), `raster_ready=` (step 10), and the size and alias limits of `load_spec` (N-13).
+The importer takes captures as text (`Capture(name, text)`) and never opens a path. Their order
+doesn't matter (ADR 0008).
+
+Not here yet, added with the migration step that builds them: `raster_ready=` (step 10), and the
+size and alias limits of `load_spec` (N-13).
 """
 from __future__ import annotations
 
@@ -19,12 +22,14 @@ from dataclasses import dataclass
 
 import yaml
 
-from .engine import render_anim_svg, render_drawio as _drawio, render_svg as _svg, validate as _validate
+from .engine import import_neighbors as _import, render_anim_svg, render_drawio as _drawio
+from .engine import render_svg as _svg, validate as _validate
 
 __all__ = [
     "NetcassoError", "SpecError", "Issue", "Validation", "Render", "SceneSpan", "AnimRender",
     "DrawioRender", "load_spec", "validate", "render_svg", "render_anim", "render_drawio",
-    "can_animate",
+    "can_animate", "CaptureImportError", "Capture", "Note", "Rejection", "ImportResult",
+    "import_captures",
 ]
 
 
@@ -41,6 +46,10 @@ class SpecError(NetcassoError):
     def __init__(self, message: str, issues: tuple[Issue, ...] = ()):
         super().__init__(message)
         self.issues = tuple(issues)
+
+
+class CaptureImportError(NetcassoError):
+    """import_captures was given nothing to import (no capture and no CSV text)."""
 
 
 @dataclass(frozen=True)
@@ -190,3 +199,68 @@ def render_drawio(spec: dict, *, scenes: bool = True) -> DrawioRender:
     spec = _checked(spec)
     xml, pages, warnings = _drawio.build(spec, with_scenes=scenes)
     return DrawioRender(xml, pages, tuple(warnings))
+
+
+@dataclass(frozen=True)
+class Capture:
+    """One device's CLI output: a pasted text or a file's content. `name` is the slot or file
+    name; it names the capture in rejections, and its stem is the hostname when the text has
+    no prompt or config hostname."""
+    name: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Note:
+    """Something in an import to review (R-06).
+
+    kind: one-sided, guessed-vendor, port-conflict, parallel or shared-segment.
+    device: the node id in the spec (None if the node isn't in it); port: the short interface
+    name, or None.
+    """
+    kind: str
+    device: str | None
+    port: str | None
+    text: str
+
+    def __str__(self) -> str:
+        return self.text
+
+
+@dataclass(frozen=True)
+class Rejection:
+    """An input that was not imported (R-07): a capture, or a CSV line ("CSV line 3")."""
+    name: str
+    reason: str
+    hint: str
+
+    def __str__(self) -> str:
+        return f"{self.name}: {self.reason}. {self.hint}"
+
+
+@dataclass(frozen=True)
+class ImportResult:
+    spec: dict | None                    # None when nothing could be imported
+    notes: tuple[Note, ...]
+    rejected: tuple[Rejection, ...]
+    summary: str
+
+
+def import_captures(captures, *, csv_text: str | None = None, anonymize: bool = False,
+                    keep_domain: bool = False, endpoints: bool = True,
+                    title: str | None = None) -> ImportResult:
+    """A spec from CDP/LLDP captures and configs (`Capture` objects) and an optional CSV link
+    list (`a,a_port,b,b_port[,kind]` rows, as text).
+
+    Captures are sorted by hostname first, so their order doesn't change the result. A capture
+    with nothing recognisable, an empty one, or a bad CSV row goes to `rejected`; the rest still
+    import. Raises CaptureImportError when there is no capture and no CSV text at all.
+    """
+    captures = list(captures)
+    if not captures and not csv_text:
+        raise CaptureImportError("nothing to import: give at least one capture or CSV text")
+    spec, summary, notes, rejected = _import.build(
+        [(c.name, c.text) for c in captures], csv_text=csv_text, anonymize=anonymize,
+        keep_domain=keep_domain, endpoints=endpoints, title=title)
+    return ImportResult(_import.plain(spec) if spec is not None else None,
+                        tuple(Note(*n) for n in notes), tuple(Rejection(*r) for r in rejected), summary)

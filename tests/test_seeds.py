@@ -1,9 +1,9 @@
 """Renders don't depend on the string hash seed (N-08, migration step 5).
 
-Every example is rendered (static, each scene, animated, draw.io) in a fresh interpreter under
-PYTHONHASHSEED=0 and under one random seed. The random seed is in the test id and in the failure
-message, so a failure can be reproduced with `PYTHONHASHSEED=<seed>`. The bytes must be
-identical. Marked `seeds`: CI runs it on Linux 3.10 (siphash24) and 3.14 (siphash13) only.
+Every example is rendered (static, each scene, animated, draw.io), and both capture sets are
+imported, in a fresh interpreter under PYTHONHASHSEED=0 and under one random seed. The random
+seed is in the test id and in the failure message, so a failure can be reproduced with
+`PYTHONHASHSEED=<seed>`. The bytes must be identical. Marked `seeds`: CI runs it on Linux 3.10 (siphash24) and 3.14 (siphash13) only.
 """
 import json
 import os
@@ -29,6 +29,10 @@ for path in sorted(root.glob("*.yaml")) + sorted((root / "import").glob("*.yaml"
         renders["anim.svg"] = api.render_anim(spec).svg
     for name, text in renders.items():
         out[f"{path.stem}/{name}"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+for folder in ("cisco-cdp", "multivendor-lldp"):
+    caps = [api.Capture(p.name, p.read_text(encoding="utf-8")) for p in sorted((root / "import" / folder).glob("*.txt"))]
+    r = api.import_captures(caps)
+    out[f"import/{folder}"] = hashlib.sha256(json.dumps([r.spec, [n.text for n in r.notes]]).encode()).hexdigest()
 print(json.dumps(out, sort_keys=True))
 """
 

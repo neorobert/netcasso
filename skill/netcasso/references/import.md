@@ -17,6 +17,12 @@ appear as neighbours.
 | Huawei VRP | `display lldp neighbor brief` |
 | anything else | a CSV `a,a_port,b,b_port[,kind]` via `--csv` |
 
+File order doesn't matter: captures are sorted by hostname before they are merged.
+A file with no neighbour table and no config (or an empty one) is **rejected by name**, with the
+accepted formats; a link list given as a capture is told to use `--csv`. The others still
+import; if nothing imports, no file is written and the exit code is 1. A CSV row with an empty
+`a` or `b` is rejected by line number. Relay every `rejected` line to the user.
+
 CDP and LLDP are both read: Cisco-only sites often run CDP alone, and mixed sites need LLDP.
 Entries from both ends of a cable merge into one link; interface spellings are normalised
 (`TenGigabitEthernet1/0/1` = `Ten 1/0/1` = `Te1/0/1`).
