@@ -23,6 +23,9 @@ classifiers = [
     "Topic :: System :: Networking",
 ]
 
+[project.scripts]
+netcasso = "netcasso.cli:main"
+
 [project.urls]
 Source = "https://github.com/neorobert/netcasso"
 
