@@ -33,4 +33,4 @@ version = { attr = "netcasso.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-netcasso = ["data/**/*"]
+netcasso = ["data/**/*", "server/static/*"]
