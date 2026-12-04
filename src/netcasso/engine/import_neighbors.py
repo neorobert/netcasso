@@ -16,7 +16,8 @@ CAPTURE   a text file holding one device's CLI output. Several `show` outputs ma
             Huawei VRP              display lldp neighbor brief | display lldp neighbor
             Cisco-style config      hostname, interface IPs, channel-group, vpc peer-link
 --csv     extra links as CSV: a,a_port,b,b_port[,kind]
---anonymize  replace hostnames with R1/SW1/FW1..., drop IPs and serials (for sharing)
+--anonymize  replace hostnames with R1/SW1/FW1..., drop IPs, serials and software versions;
+             platform models stay, models guessed from a hostname go (for sharing)
 
 Prints a summary (devices, links, one-sided or conflicting entries) to stderr. The result is a
 normal spec: run validate.py, then any renderer. Review types and tiers: they are inferred
@@ -175,6 +176,15 @@ def model_from_desc(desc):
                   r"S\d{4}[\w-]*|CE\d{4}[\w-]*|EX\d{4}[\w-]*|QFX\d+[\w-]*|MX\d+|SRX\d+|PA-\d+|FG-?\d+\w*)",
                   desc or "", re.I)
     return m.group(1) if m else None
+
+
+def anon_model(model):
+    """The model as anonymized output shows it: the platform's model only, without any software
+    version ("C9300-48P 17.9.4a (CAT9K_IOSXE)" -> "C9300-48P"). None if nothing is left."""
+    s = re.sub(r"\(.*?\)", " ", model or "")
+    s = re.split(r"(?i)\bversion\b|,", s)[0]
+    s = " ".join(w for w in s.split() if not re.search(r"\d+\.\d+", w))
+    return s or None
 
 
 def model_of(platform):
@@ -522,10 +532,13 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
         hm = re.search(r"(?<![A-Za-z0-9])(S(?:57|67|77|93|127)\d\d|CE\d{4}|NE\d{2,3}[A-Z]?|ATN\d{3}|AR\d{3,4}|RTN\d{3})(?![0-9])", name)
         if not d["platform"] and hm:
             d["vendor"] = d["vendor"] or "huawei"
-            d["model"] = d["model"] or hm.group(1)
+            if not d["model"]:
+                d["model"], d["model_from_name"] = hm.group(1), True
             d["platform"] = "huawei " + hm.group(1)
             notes.append(["guessed-vendor", name, None, None,
-                          lambda show, n=name, m=hm.group(1): f"{show(n)}: vendor/model guessed from the hostname ({m} -> Huawei)"])
+                          # anonymized, the matched part of the hostname is left out
+                          lambda show, n=name, m=hm.group(1): f"{show(n)}: vendor/model guessed from the hostname "
+                          + ("(Huawei)" if anonymize else f"({m} -> Huawei)")])
             d["vendor"], d["type"] = "huawei", infer(d["platform"], d["caps"])[1]
         if re.search(r"(?i)\bto\b|\blink\b|\bptp\b|radio|\bmw\b|microwave", name) and (d["type"] in ("ap", "switch-l2", "generic")):
             d["type"] = "microwave"
@@ -630,8 +643,10 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
         mdl = d["model"] or (model_from_desc(d["platform"]) if d["platform"] else None)
         if mdl and not anonymize:
             n["model"] = mdl
-        elif mdl:
-            n["model"] = re.sub(r"\(.*?\)", "", mdl).strip()
+        elif mdl and not d.get("model_from_name") and anon_model(mdl):
+            # anonymized: the platform's model stays (it names no site); a model read from the
+            # hostname is part of the hostname, and a software version can single a device out
+            n["model"] = anon_model(mdl)
         if d["ip"] and not anonymize:
             n["sublabel"] = d["ip"]
         n["tier"] = tier

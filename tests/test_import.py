@@ -270,3 +270,24 @@ def test_anonymize_note_texts():
     text = "\n".join([dump(r), r.summary, *(str(x) for x in r.rejected),
                       *(f"{n.text} {n.device} {n.port}" for n in r.notes)]).lower()
     assert [h for h in hosts if h.lower() in text] == []
+    # no hostname fragment either: the Huawei model guessed from AGG-S5735-01 is dropped
+    assert "s5735" not in text
+    guessed = next(n for n in r.notes if n.kind == "guessed-vendor")
+    assert "model" not in next(x for x in r.spec["nodes"] if x["id"] == guessed.device)
+
+
+def test_anonymize_keeps_platform_models_without_versions():
+    """Anonymized, a model from the platform field stays (it names no site); a software version
+    after it, or in brackets, is dropped. Without anonymize nothing changes."""
+    detail = ("SW-HOST-Q#show cdp neighbors detail\n-------------------------\nDevice ID: CORE-HOST-Q\n"
+              "Entry address(es):\n  IP address: 192.0.2.20\n"
+              "Platform: cisco C9300-48P 17.9.4a (CAT9K_IOSXE),  Capabilities: Switch IGMP\n"
+              "Interface: Gi0/1,  Port ID (outgoing port): Gi1/0/1\n\n")
+    caps = [Capture("sw.txt", detail)]
+    plain_spec = api.import_captures(caps).spec
+    anon = api.import_captures(caps, anonymize=True).spec
+    assert {n.get("model") for n in plain_spec["nodes"]} == {None, "C9300-48P 17.9.4a (CAT9K_IOSXE)"}
+    assert {n.get("model") for n in anon["nodes"]} == {None, "C9300-48P"}
+    cdp_set = api.import_captures(fixture_captures("cisco-cdp"), anonymize=True).spec
+    assert "C9200-48P" in {n.get("model") for n in cdp_set["nodes"]}
+    assert not any(n.get("sublabel") for n in anon["nodes"])
