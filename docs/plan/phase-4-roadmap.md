@@ -422,6 +422,42 @@ form); N-07 (app start ≤ 3 s).
 the automated N-01 socket test slides into m5. The server checks and their tests do not slide:
 no page is served without them.
 
+**Result (m4, 2026-12-04).** Branch `m4-skeleton`, one commit per item. Nothing slid: the
+N-01 socket test is in. Three additions came with the plan's approval, and each has a test.
+- Engine: an `icon:` is a manifest id and never a path. The validator rejects `..`, absolute,
+  home and drive paths, backslashes and unknown ids, and the message names only the node. The
+  renderers, called without validation, read no file for such a value. An escaping test puts
+  `<script>`, `"><svg onload=x>`, `javascript:x` and `& < > " '` in every free-text field and
+  parses the static, scene, animated and draw.io outputs (draw.io labels as HTML). Nothing
+  needed fixing. A raw-text search would wrongly flag draw.io, whose escaped labels sit inside
+  `value=` attributes.
+- Server (`netcasso.server`): every 4.4 check in order, with a test per row. Three things the
+  plan didn't name:
+  - `default_request_version = "HTTP/1.0"`. Without it, the stdlib answers a malformed request
+    line with a bare body: no status line and no security headers.
+  - `server_bind` skips `getfqdn()`, which is a reverse DNS lookup.
+  - `SO_REUSEADDR` is off on Windows, where it lets a second process bind a port in use.
+
+  A repeated Host, Origin or token header is refused. Download names come from `slug()`: at
+  most 80 characters, ASCII, Windows device names get `-diagram`, an empty title gives
+  `diagram`.
+- Page: plain ES modules, nothing inline, text set with `textContent` only. A headless Firefox
+  run (Marionette) found one bug, now fixed: pasting the `#k=` address into a tab already open
+  on `/` changes only the fragment, so the page didn't reload and never read the token. It now
+  listens for `hashchange`. In that run, the 3 cisco-cdp captures gave 7 devices and 8 links,
+  and the downloaded SVG equals `api.render_svg` byte for byte.
+- Step 7: the old render mains and `import_main` share their cores with the subcommands, and the
+  output and messages are byte-identical (tested). Time to the URL: 0.6–0.9 s on the dev VM.
+  A Ctrl+C that arrived between printing the URL and serving escaped with a traceback; fixed.
+- CI: the install job adds `pipx install <wheel>`, `netcasso validate|render` and
+  `tools/smoke_app.py`. The whole script passes locally.
+- By hand on the VM: items 3 and 4 pass (one socket on `127.0.0.1`; 421, 403, 401, 404).
+  Item 5 can't run unprivileged here: the VM blocks user namespaces
+  (`uid_map: Operation not permitted`). Use
+  `sudo unshare -n sudo -u "$USER" sh -c 'ip link set lo up; netcasso --no-browser'` or run it
+  on another box.
+- Goldens identical throughout. Two items go to Open (O-P4-6, O-P4-7).
+
 ### m5: editor, validation, live preview, gallery
 
 **Goal.** Edit the YAML with readable errors and a preview that follows typing.
@@ -766,6 +802,13 @@ acceptance test is first run by hand.
 - ~~**O-P4-5**~~: closed after m3. Anonymized, the model from the platform field stays without
   any software version; a model guessed from the hostname is dropped, and so is the hostname
   part in the guessed-vendor note. R-04 is amended to match.
+- **O-P4-6** (from m4): schema errors use jsonschema's wording, which quotes the value
+  (`'x' is not of type 'array'`). The text goes back only to the page that sent it and is never
+  logged, so N-03 holds. m5 rewrites errors as `{path, message, line}` and decides then whether
+  messages may quote the user's own values.
+- **O-P4-7** (from m4): `load_spec` still has no alias or depth limit (N-13, m6). A YAML bomb
+  pasted into the page would hold the one render thread. The server is local and token-only,
+  so this is accepted until m6.
 - **O7 (from Phase 2)**: the 10 MB wheel cap. m1 measures it; the estimate is 1–2 MB.
 
 ## 6. Total
