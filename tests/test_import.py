@@ -188,3 +188,85 @@ def test_cli_partial_rejection(tmp_path):
                        encoding="utf-8")
     assert r.returncode == 0 and out.exists()
     assert "rejected  links.csv:" in r.stderr and "CSV box" in r.stderr
+
+
+# ---------------------------------------------------------------- anonymize
+IPV4 = r"\b(?:\d{1,3}\.){3}\d{1,3}\b"
+
+
+def originals(folder):
+    """Every name and address of the fixture set: hostnames with and without domain, the domains,
+    the capture file stems and every IPv4 address in the text. Lower-cased."""
+    import re
+    caps = fixture_captures(folder)
+    found = set()
+    for keep in (False, True):
+        spec = api.import_captures(caps, keep_domain=keep).spec
+        for n in spec["nodes"]:
+            if n["id"].startswith("seg-"):        # a shared segment the importer drew, not a device
+                continue
+            name = n["label"].rstrip("…")
+            found.add(name)
+            if "." in name and not re.fullmatch(IPV4, name):
+                found.add(name.split(".", 1)[1])
+    found |= {Path(c.name).stem for c in caps}
+    for c in caps:
+        found |= set(re.findall(IPV4, c.text))
+    return {s.lower() for s in found if s}
+
+
+@pytest.mark.parametrize("folder", sorted(FIXTURES.values()))
+@pytest.mark.parametrize("keep_domain", [False, True])
+def test_anonymize_leaves_no_hostname_or_address(folder, keep_domain, tmp_path):
+    """No original hostname, domain or address appears in the spec, the static, animated and
+    draw.io outputs, the notes, the rejections, the summary or the CLI's messages."""
+    caps = fixture_captures(folder)
+    # a capture named after a device, rejected: its name must not come back either
+    extra = Capture(caps[0].name, "nothing recognisable\n")
+    r = api.import_captures(caps + [extra], anonymize=True, keep_domain=keep_domain)
+    assert r.rejected and r.notes is not None
+    spec = r.spec
+    animated = dict(spec, flows=[{"id": "f1", "kind": "packet", "path": [spec["links"][0]["a"]["node"],
+                                                                          spec["links"][0]["b"]["node"]]}])
+    outputs = {
+        "spec": dump(r),
+        "svg": api.render_svg(spec, date="2000-01-01").svg,
+        "anim": api.render_anim(animated, date="2000-01-01").svg,
+        "drawio": api.render_drawio(spec).xml,
+        "notes": "\n".join(n.text + " " + str(n.device) + " " + str(n.port) for n in r.notes),
+        "rejected": "\n".join(str(x) for x in r.rejected),
+        "summary": r.summary,
+    }
+    files = sorted((IMPORT / folder).glob("*.txt"))
+    out = tmp_path / "out.yaml"
+    args = ["--anonymize"] + (["--keep-domain"] if keep_domain else [])
+    cli = subprocess.run([sys.executable, str(SCRIPTS / "import_neighbors.py"), *map(str, files), *args,
+                          "-o", str(out)], cwd=tmp_path, capture_output=True, text=True, encoding="utf-8")
+    assert cli.returncode == 0
+    outputs["cli"] = cli.stdout + cli.stderr
+    outputs["cli-spec"] = out.read_text(encoding="utf-8")
+    leaks = {(where, s) for where, text in outputs.items() for s in originals(folder) if s in text.lower()}
+    assert not leaks
+
+
+def test_anonymize_note_texts():
+    """Every note kind, anonymized: the texts and device ids show labels only. The fixture sets
+    give no notes, so this builds one of each (hostnames chosen not to look like labels)."""
+    hosts = ["ACCESS-SW-A", "DIST-CORE-A", "WAP-A", "WAP-B", "EDGE-SW-Z", "HUB-X", "AGG-S5735-01"]
+    caps = [
+        Capture("access-sw-a.txt", cdp("ACCESS-SW-A", ("DIST-CORE-A", "Gi0/1", "Gi1/0/1"),
+                                       ("DIST-CORE-A", "Gi0/2", "Gi1/0/2"),
+                                       ("WAP-A", "Gi0/3", "Gi0"), ("WAP-B", "Gi0/3", "Gi0"),
+                                       ("HUB-X", "Gi0/4", "Gi0/1"))),
+        Capture("dist-core-a.txt", cdp("DIST-CORE-A", ("EDGE-SW-Z", "Gi1/0/8", "Gi0/1"),
+                                       ("HUB-X", "Gi1/0/9", "Gi0/1"))),
+        Capture("hub-x.txt", "nothing recognisable\n"),
+    ]
+    r = api.import_captures(caps, csv_text="ACCESS-SW-A,Gi0/9,AGG-S5735-01,GE0/0/1\n", anonymize=True)
+    assert {n.kind for n in r.notes} == {"one-sided", "guessed-vendor", "port-conflict", "parallel",
+                                         "shared-segment"}
+    ids = {n["id"] for n in r.spec["nodes"]}
+    assert all(n.device is None or n.device in ids for n in r.notes)
+    text = "\n".join([dump(r), r.summary, *(str(x) for x in r.rejected),
+                      *(f"{n.text} {n.device} {n.port}" for n in r.notes)]).lower()
+    assert [h for h in hosts if h.lower() in text] == []

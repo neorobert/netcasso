@@ -451,10 +451,11 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     Rejections are (name, reason, hint). The spec is None when nothing was recognised.
     """
     records, rejected = [], []
-    for name, text in captures:
+    for i, (name, text) in enumerate(captures, 1):
         rec, rej = read_capture(name, text, keep_domain)
         if rej:
-            rejected.append(rej)
+            # a file name is often the hostname: anonymized, a rejection names the capture by position
+            rejected.append((f"capture {i}", *rej[1:]) if anonymize else rej)
         else:
             records.append(rec)
     records.sort(key=capture_order)
@@ -524,7 +525,7 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
             d["model"] = d["model"] or hm.group(1)
             d["platform"] = "huawei " + hm.group(1)
             notes.append(["guessed-vendor", name, None, None,
-                          f"{name}: vendor/model guessed from the hostname ({hm.group(1)} -> Huawei)"])
+                          lambda show, n=name, m=hm.group(1): f"{show(n)}: vendor/model guessed from the hostname ({m} -> Huawei)"])
             d["vendor"], d["type"] = "huawei", infer(d["platform"], d["caps"])[1]
         if re.search(r"(?i)\bto\b|\blink\b|\bptp\b|radio|\bmw\b|microwave", name) and (d["type"] in ("ap", "switch-l2", "generic")):
             d["type"] = "microwave"
@@ -570,8 +571,10 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     for L in links.values():
         a, b = L["a"][0], L["b"][0]
         if devs.get(a, {}).get("local") and devs.get(b, {}).get("local") and len(L["seen"]) == 1:
+            back = L["b"][0] if L["a"][0].lower() in L["seen"] else a
             notes.append(["one-sided", a, None, L["a"][1],
-                          f"one-sided: {a} {L['a'][1]} -> {b} {L['b'][1]} (not reported back by {L['b'][0] if L['a'][0].lower() in L['seen'] else a})"])
+                          lambda show, a=a, b=b, pa=L["a"][1], pb=L["b"][1], back=back:
+                          f"one-sided: {show(a)} {pa} -> {show(b)} {pb} (not reported back by {show(back)})"])
     pair_ports, port_name = defaultdict(list), {}
     for L in links.values():
         for side, other in (("a", "b"), ("b", "a")):
@@ -585,22 +588,24 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     for (d, p), others in pair_ports.items():
         if p and len(set(o.lower() for o in others)) > 1 and not devs.get(lower.get(d, d), {}).get("local"):
             notes.append(["port-conflict", lower.get(d, d), None, port_name[(d, p)],
-                          f"conflict: {lower.get(d, d)} port {p} has several neighbours {sorted(set(others))} "
+                          lambda show, dv=lower.get(d, d), p=p, others=tuple(others):
+                          f"conflict: {show(dv)} port {p} has several neighbours {sorted(set(map(show, others)))} "
                           f"(hub, unmanaged switch or stale entry?)"])
 
-    # names, ids, anonymisation
+    # names, ids, anonymisation: anonymized, the id comes from the label too, so no hostname is left
     ids, labels, counter = {}, {}, defaultdict(int)
     for name, d in devs.items():
-        nid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "dev"
-        while nid in ids.values():
-            nid += "-x"
-        ids[name] = nid
         if anonymize:
             pre = ANON.get(d["type"], "DEV")
             counter[pre] += 1
             labels[name] = f"{pre}{counter[pre]}"
         else:
             labels[name] = name + ("…" if d.get("truncated") and not d["local"] else "")
+        source = labels[name] if anonymize else name
+        nid = re.sub(r"[^a-z0-9]+", "-", source.lower()).strip("-") or "dev"
+        while nid in ids.values():
+            nid += "-x"
+        ids[name] = nid
 
     def kind_for(a, ai, b, bi):
         for dv, pt in ((a, ai), (b, bi)):
@@ -744,7 +749,10 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     spec["links"] = out_links
     summary = (f"{len(nodes)} devices ({sum(1 for d in devs.values() if d['local'])} with captures), "
                f"{len(out_links)} links, {len(configs)} configs")
-    notes = [(kind, nid if nid is not None else ids.get(name), port, text)
+    # note texts are written last, when the labels are known: anonymized, they show labels only
+    def show(name):
+        return labels.get(name, "a dropped device") if anonymize else name
+    notes = [(kind, nid if nid is not None else ids.get(name), port, text(show) if callable(text) else text)
              for kind, name, nid, port, text in notes]
     return spec, summary, notes, rejected
 
