@@ -32,7 +32,8 @@ Entries from both ends of a cable merge into one link; interface spellings are n
 python3 scripts/import_neighbors.py caps/*.txt -o topology.yaml --title "Site A"
 python3 scripts/validate.py topology.yaml
 ```
-Options: `--anonymize` (R1/SW1/FW1..., no IPs: for anything shared outside the company),
+Options: `--anonymize` (R1/SW1/FW1..., no IPs or software versions; platform models stay: for
+anything shared outside the company),
 `--no-endpoints` (drop phones/PCs), `--keep-domain`, `--csv extra-links.csv`.
 
 ## What it infers (review it)

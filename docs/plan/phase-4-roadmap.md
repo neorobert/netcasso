@@ -363,7 +363,8 @@ are needed only for the review list in m6.
   neighbour line instead; R-32 (should, m6) counts neighbour-only devices in the summary.
 - Still in anonymized output: the model (`C9200-48P`, `DCS-7280SR3-48YC8`), and for a Huawei
   name the model part guessed from the hostname (`S5735`). R-04 says models are removed;
-  see Open.
+  see Open (O-P4-5, closed in the follow-up: platform models stay without versions, models
+  guessed from the hostname go).
 
 ### m4: walking skeleton (step 7 and server)
 
@@ -500,6 +501,8 @@ clear rejections. Bad input never takes the server down.
    about the total. Paste a billion-laughs spec: an error within 2 s, and the server keeps
    running.
 5. The canary test is green on three OSes.
+6. A port-conflict note shows the port as the capture names it (`Gi0/1`), not the internal key
+   (`1g0/1`). Today the text uses the key (found in m3).
 
 **Main risk.** Anonymize (R-04) leaks through a field nobody looked at (descriptions, the
 platform string in notes). Mitigation: the grep in step 3 runs over every output format, not
@@ -760,10 +763,9 @@ acceptance test is first run by hand.
 - **O-P4-3**: the CI minutes left on the private plan. If P5 runs short, the public switch moves
   earlier or Windows and macOS run less often.
 - **O-P4-4**: publish to PyPI by hand or by trusted publishing from CI. Decided in m10.
-- **O-P4-5** (from m3): anonymized imports keep the device model (`C9200-48P`), and for a
-  Huawei name the model part guessed from the hostname (`S5735`). R-04 says models are removed.
-  Either drop them (icons fall back to the generic type) or amend R-04 to keep platform models,
-  which identify no site. Decide before m6.
+- ~~**O-P4-5**~~: closed after m3. Anonymized, the model from the platform field stays without
+  any software version; a model guessed from the hostname is dropped, and so is the hostname
+  part in the guessed-vendor note. R-04 is amended to match.
 - **O7 (from Phase 2)**: the 10 MB wheel cap. m1 measures it; the estimate is 1–2 MB.
 
 ## 6. Total
