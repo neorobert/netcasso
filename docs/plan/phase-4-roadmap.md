@@ -358,7 +358,8 @@ download the SVG.
     reading, static allowlist;
   - CSP and the other headers;
   - one lock around render and import;
-  - an access log without bodies or query strings.
+  - an access log with only method, path (no query string), status and timing. Request
+    bodies and error text are never logged (N-03).
   - Tests: one or more per row of 4.4 (condition 1).
 - **Skeleton page.** Plain HTML and ES modules with no build (ADR 0001):
   - one capture textarea with "add another";
