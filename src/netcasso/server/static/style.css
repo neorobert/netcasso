@@ -1,0 +1,20 @@
+/* The walking skeleton: plain on purpose. Real styling comes with the UI milestones. */
+[hidden] { display: none !important; }
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 1rem 2rem;
+  max-width: 80rem;
+  line-height: 1.4;
+}
+
+.slot { margin-bottom: 0.75rem; }
+.slot label { display: block; font-weight: 600; }
+.slot textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+
+button { padding: 0.35rem 0.9rem; margin-right: 0.5rem; }
+
+.error, #errors { color: #b00020; }
+
+#preview-box { border: 1px solid #ccc; padding: 0.5rem; margin: 1rem 0; overflow: auto; }
+#preview { max-width: 100%; height: auto; display: block; }

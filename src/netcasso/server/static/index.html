@@ -2,9 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Netcasso</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
 </head>
 <body>
-<p>Netcasso is running. The page comes in the next commit.</p>
+<header>
+  <h1>Netcasso</h1>
+</header>
+
+<p id="no-token" class="error" hidden>
+  This page needs the address printed in the terminal where you started Netcasso
+  (it ends with <code>#k=</code> and a key). Open that address instead.
+</p>
+
+<main id="app" hidden>
+  <section aria-labelledby="captures-title">
+    <h2 id="captures-title">Captures</h2>
+    <p>Paste one device per slot: <code>show cdp neighbors detail</code>,
+      <code>show lldp neighbors detail</code> or a running config.</p>
+    <div id="slots"></div>
+    <p>
+      <button type="button" id="add-slot">Add another</button>
+      <button type="button" id="import">Import</button>
+    </p>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <section id="result" aria-labelledby="result-title" hidden>
+    <h2 id="result-title">Result</h2>
+    <p id="summary"></p>
+    <div id="rejected-box" hidden>
+      <h3>Not imported</h3>
+      <ul id="rejected"></ul>
+    </div>
+    <div id="notes-box" hidden>
+      <h3>To review</h3>
+      <ul id="notes"></ul>
+    </div>
+    <ul id="errors" class="error"></ul>
+    <div id="preview-box" hidden>
+      <img id="preview" alt="Diagram preview">
+    </div>
+    <p><button type="button" id="download" disabled>Download SVG</button></p>
+  </section>
+</main>
 </body>
 </html>
