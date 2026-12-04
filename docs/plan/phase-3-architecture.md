@@ -607,6 +607,10 @@ third runtime dependency, its round-trip output differs from the input in small 
 - Notes become structured: `Note(kind, device, port, text)`, where `kind` is one of `one-sided`,
   `guessed-vendor`, `port-conflict` or `parallel` (R-06). They are created at the same places the
   strings are today.
+- As built in m3 (step 6): the CSV parameter is `csv_text=`, the exception is
+  `CaptureImportError`, and a fifth note kind, `shared-segment`, exists. A `Note`'s `device`
+  is the node id in the spec. Anonymized, ids come from the labels, note texts show labels,
+  and a rejected capture is named "capture N" instead of its name.
 - The detection works on the parser results, not the text, so the importer never logs or echoes
   the content.
 
