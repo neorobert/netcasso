@@ -501,6 +501,8 @@ clear rejections. Bad input never takes the server down.
    about the total. Paste a billion-laughs spec: an error within 2 s, and the server keeps
    running.
 5. The canary test is green on three OSes.
+6. A port-conflict note shows the port as the capture names it (`Gi0/1`), not the internal key
+   (`1g0/1`). Today the text uses the key (found in m3).
 
 **Main risk.** Anonymize (R-04) leaks through a field nobody looked at (descriptions, the
 platform string in notes). Mitigation: the grep in step 3 runs over every output format, not
