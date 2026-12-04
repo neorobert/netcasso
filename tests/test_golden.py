@@ -1,13 +1,16 @@
 """Golden tests: every example re-rendered and compared byte for byte with tests/golden/.
 
 The engine runs as files, the way CLAUDE.md documents it, into pytest's tmp_path, so nothing
-is written to the tree. Two things are neutralised here and only here (the engine is untouched):
+is written to the tree.
 
-- the render date in the title-block byline (render_svg.py: date.today()), static and animated
-  SVG only, replaced by <DATE> on both sides; exactly one byline date is allowed per file;
-- string hash randomisation: render_anim_svg.py iterates a set of node/link ids when it emits
-  the scene-change flash rings, so their element order follows PYTHONHASHSEED. Every
-  subprocess runs with PYTHONHASHSEED=0.
+One thing is neutralised here and only here: the date in the title-block byline, static and
+animated SVG only, replaced by <DATE> on both sides; at most one byline date is allowed per file.
+The stored goldens carry their real render dates, so the neutraliser stays until a deliberate
+regeneration (ADR 0006). The subprocesses also run with SOURCE_DATE_EPOCH=0, so a run that
+crosses midnight can't differ; tests/test_date.py checks the date precedence itself.
+
+The hash seed is not pinned (migration step 5): every subprocess inherits the caller's
+PYTHONHASHSEED or gets a random one. tests/test_seeds.py compares renders across seeds.
 
 Run with --update-golden to rewrite the reference files after an intended change.
 
@@ -33,7 +36,7 @@ SKILL = REPO / "skill" / "netcasso"
 SCRIPTS = SKILL / "scripts"
 EXAMPLES = REPO / "src" / "netcasso" / "data" / "examples"
 GOLDEN = Path(__file__).resolve().parent / "golden"
-ENV = {**os.environ, "PYTHONHASHSEED": "0", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+ENV = {**os.environ, "SOURCE_DATE_EPOCH": "0", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
 
 # the byline is the last text of the title block and ends with the date:
 #   "[author · ]YYYY-MM-DD", "Scene: <caption>   ·   YYYY-MM-DD", "Animated · ...   ·   YYYY-MM-DD"

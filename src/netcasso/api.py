@@ -4,13 +4,17 @@ None of these functions prints, exits, opens a path or writes a file. Each one d
 spec it is given, because the renderers modify their input (E2). Errors are `SpecError`, whose
 message never quotes the input beyond a line and column (N-03).
 
-Not here yet, added with the migration step that builds them: `date=` (step 5),
-`import_captures` and its types (step 6), `raster_ready=` (step 10), and the size and alias
-limits of `load_spec` (N-13).
+The byline date is resolved here, never in the engine (ADR 0006): the `date=` argument, then
+`meta.date`, then `SOURCE_DATE_EPOCH` (as a UTC date), then today.
+
+Not here yet, added with the migration step that builds them: `import_captures` and its types
+(step 6), `raster_ready=` (step 10), and the size and alias limits of `load_spec` (N-13).
 """
 from __future__ import annotations
 
 import copy
+import datetime
+import os
 from dataclasses import dataclass
 
 import yaml
@@ -127,18 +131,57 @@ def can_animate(spec: dict) -> bool:
     return bool(spec.get("flows") or any(s.get("changes") for s in spec.get("scenes") or []))
 
 
-def render_svg(spec: dict, *, scene: str | None = None) -> Render:
+_EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+
+
+def _byline_date(date, spec: dict) -> str:
+    """The date the byline shows, YYYY-MM-DD: the first source that is set (ADR 0006).
+
+    1. `date` (the API's `date=`, the CLI's `--date`): a `datetime.date` or a YYYY-MM-DD string;
+    2. `meta.date`: a string, or a YAML date when it was written unquoted;
+    3. `SOURCE_DATE_EPOCH`, seconds since 1970-01-01 UTC (an empty value counts as unset);
+    4. today's local date.
+    """
+    if date is not None:
+        if type(date) is datetime.date:
+            return date.isoformat()
+        if isinstance(date, str):
+            try:
+                if len(date) == 10:
+                    return datetime.date.fromisoformat(date).isoformat()
+            except ValueError:
+                pass
+        raise ValueError("date must be a datetime.date or a YYYY-MM-DD string")
+    when = (spec.get("meta") or {}).get("date")
+    if type(when) is datetime.date:
+        return when.isoformat()
+    if when:                              # validated already: a real YYYY-MM-DD day
+        return when
+    epoch = os.environ.get("SOURCE_DATE_EPOCH", "").strip()
+    if epoch:
+        try:
+            seconds = int(epoch)
+        except ValueError:
+            raise NetcassoError("SOURCE_DATE_EPOCH must be an integer number of seconds") from None
+        # timedelta, not fromtimestamp: negative values fail with fromtimestamp on Windows
+        return (_EPOCH + datetime.timedelta(seconds=seconds)).date().isoformat()
+    return datetime.date.today().isoformat()
+
+
+def render_svg(spec: dict, *, scene: str | None = None,
+               date: str | datetime.date | None = None) -> Render:
     spec = _checked(spec)
-    svg, _layout, warnings = _svg.render(spec, scene)
+    svg, _layout, warnings = _svg.render(spec, scene, byline_date=_byline_date(date, spec))
     background = _svg.THEMES[(spec.get("meta") or {}).get("theme", "light")]["bg"]
     return Render(svg, tuple(warnings), background)
 
 
-def render_anim(spec: dict) -> AnimRender:
+def render_anim(spec: dict, *, date: str | datetime.date | None = None) -> AnimRender:
     spec = _checked(spec)
     if not can_animate(spec):
         raise SpecError("nothing to animate (no flows and no scene changes)")
-    svg, plan, loop_s, notes, warnings = render_anim_svg.build(spec)
+    byline_date = _byline_date(date, spec)
+    svg, plan, loop_s, notes, warnings = render_anim_svg.build(spec, byline_date=byline_date)
     scenes = tuple(SceneSpan(s["id"], s.get("caption", ""), t0, t1) for s, t0, t1 in plan)
     return AnimRender(svg, scenes, loop_s, tuple(notes), tuple(warnings))
 

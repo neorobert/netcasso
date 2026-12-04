@@ -18,7 +18,6 @@ import math
 from collections import defaultdict
 import re
 import sys
-from datetime import date
 
 from . import iconlib
 from ..resources import ICON_DIR, MANIFEST
@@ -588,7 +587,8 @@ def place_annotation(an, C, anchor, xy, obstacles):
     return draw_annotation(dict(an, side="below"), C, None, (left, low))
 
 
-def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0, byline_note=None, ha_halos=True):
+def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0, byline_note=None, ha_halos=True,
+           byline_date=None):
     """Draw the spec. `layers` (used by render_anim_svg) may hold lists of SVG strings under
     "under_nodes", "over_nodes", "top" and a CSS string under "css"."""
     layers = layers or {}
@@ -940,7 +940,8 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
     if meta.get("subtitle"):
         yy += 28
         title.append(f'<text x="{tx0:.1f}" y="{yy:.1f}" font-size="17" fill="{C["muted"]}">{esc(meta["subtitle"])}</text>')
-    byline = " · ".join(t for t in (meta.get("author"), date.today().isoformat()) if t)
+    # byline_date is resolved by the caller (api: --date, meta.date, SOURCE_DATE_EPOCH, today)
+    byline = " · ".join(t for t in (meta.get("author"), byline_date) if t)
     if byline_note:
         byline = f"{byline_note}   ·   " + byline
     elif scene_id:

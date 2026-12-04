@@ -4,7 +4,7 @@
 Usage: python3 scripts/validate.py spec.yaml [more.yaml ...]
 
 Checks, in order:
-  1. JSON Schema (data/schema/topology.schema.json)
+  1. JSON Schema (data/schema/topology.schema.json); meta.date is a real calendar day
   2. unique ids across nodes, links, groups, flows, scenes
   3. references: groups/parents, link endpoints, tunnel underlay, flow paths and
      messages, scene flows and change targets
@@ -13,7 +13,9 @@ Checks, in order:
   6. icons: explicit icons exist in the manifest; warn when a type has no fallback in default_sets
 Exit code 0 = valid (warnings allowed), 1 = errors.
 """
+import datetime
 import json
+import re
 import sys
 
 from jsonschema import Draft7Validator
@@ -32,6 +34,14 @@ def check(spec):
     if isinstance(canvas, int):  # YAML 1.1 reads an unquoted 16:9 as the base-60 number 969
         errors.append(f'meta.canvas: got the number {canvas}; quote the ratio, e.g. canvas: "16:9"')
         spec = dict(spec, meta={k: v for k, v in spec["meta"].items() if k != "canvas"})
+    when = (spec.get("meta") or {}).get("date")
+    if type(when) is datetime.date:  # an unquoted 2026-01-02 is a YAML date: valid, check it as text
+        spec = dict(spec, meta={**spec["meta"], "date": when.isoformat()})
+    elif isinstance(when, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", when):
+        try:
+            datetime.date.fromisoformat(when)
+        except ValueError:
+            errors.append("meta.date: not a calendar date; use YYYY-MM-DD")
 
     for e in sorted(Draft7Validator(SCHEMA).iter_errors(spec), key=lambda e: list(e.path)):
         loc = "/".join(str(p) for p in e.path) or "(root)"

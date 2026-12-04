@@ -187,7 +187,7 @@ def flash_ring(C, tl, x, y, t0, col, s=None):
 
 
 # ---------------------------------------------------------------- main build
-def build(spec):
+def build(spec, byline_date=None):
     R.iconlib.apply_vendor_labels(spec)
     meta = spec["meta"]
     C = R.THEMES[meta.get("theme", "light")]
@@ -227,7 +227,8 @@ def build(spec):
     # first pass: geometry
     reserve = 96 if has_caption else 0
     all_states = {c["state"] for s in scenes for c in s.get("changes", [])}
-    _, layout, _ = R.render(spec, ha_halos=False, layers={"css": " "}, legend_states=all_states, reserve_bottom=reserve)
+    _, layout, _ = R.render(spec, ha_halos=False, layers={"css": " "}, legend_states=all_states, reserve_bottom=reserve,
+                          byline_date=byline_date)
     pos = {k: (v["x"], v["y"]) for k, v in layout["nodes"].items()}
     size = {k: v.get("s", R.ICON) for k, v in layout["nodes"].items()}
     geom = layout["links"]
@@ -341,7 +342,8 @@ def build(spec):
     note = f"Animated · {n_sc} scene{'s' if n_sc != 1 else ''} · {T:.1f} s loop" if n_sc else f"Animated · {T:.1f} s loop"
     svg, layout2, warnings = R.render(spec, ha_halos=False, layers={"css": css, "under_nodes": under, "over_nodes": over,
                                                      "top": top + still},
-                                      legend_states=all_states, reserve_bottom=reserve, byline_note=note)
+                                      legend_states=all_states, reserve_bottom=reserve, byline_note=note,
+                                      byline_date=byline_date)
     return svg, plan, T, notes, warnings
 
 
