@@ -5,14 +5,16 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 `docs/plan/`: read the latest approved phase doc before starting any work.
 
 ## Current state
-- Phases 1–5 and m1 are done. m2 (library API, migration steps 2–4) is on branch `m2-api`
-  (PR #3). Next are m3–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
+- Phases 1–5, m1 and m2 are done. m3 (determinism and importer, migration steps 5–6) is on
+  branch `m3-determinism`. Next are m4–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
 - The engine is the `netcasso` package in `src/netcasso/`: `engine/` (render_svg,
   render_anim_svg, render_drawio, validate, iconlib, import_neighbors), `api.py` (the public
   functions and result dataclasses, re-exported lazily by `netcasso`), `cli.py` (the old
   `main()`s: the only place with argparse, `print` and exit codes), `resources.py` (the only
   module that knows where data lives) and `data/` (`schema/`, `icons/`, `examples/` with the demo
   captures in `examples/import/`).
+- Library functions never print or exit. An `if __name__ == '__main__':` block may delegate to
+  `cli.py`.
 - No `.layout.json` is written; `--no-cache` is an accepted no-op. Every text write passes
   `newline="\n"` (a test enforces it).
 - `skill/netcasso/` holds `SKILL.md`, `references/`, `evals/` and `scripts/`. The engine

@@ -21,12 +21,18 @@ CAPTURE   a text file holding one device's CLI output. Several `show` outputs ma
 Prints a summary (devices, links, one-sided or conflicting entries) to stderr. The result is a
 normal spec: run validate.py, then any renderer. Review types and tiers: they are inferred
 from platform strings and capabilities.
+
+As a library (`build`, wrapped by `netcasso.api.import_captures`): captures are (name, text)
+pairs and no path is ever opened. They are sorted by parsed hostname before merging, so the
+order they come in doesn't matter (ADR 0008). A capture with no neighbour entry and no config is
+rejected by name with a reason and a hint; no message quotes the input (N-03).
 """
 import csv
+import io
 import re
 import sys
 from collections import defaultdict, OrderedDict
-from pathlib import Path
+from pathlib import PurePath
 
 # ---------------------------------------------------------------- interface names
 IF_SHORT = [  # long or alternative spelling -> display short form (Cisco style)
@@ -42,7 +48,9 @@ IF_CLASS = {  # canonical class for matching across vendors / spellings
 IF_RE = r"(?:[A-Za-z][A-Za-z-]*\s?\d+(?:[/.:]\d+)*|[a-z]{2}-\d+/\d+/\d+(?:\.\d+)?|Port \d+|mgmt\d*)"
 
 
-def short_if(name):
+def short_if(name, huawei=False):
+    """Short display form. `huawei`: the capture is from a Huawei device, where a 3-part
+    GigabitEthernet name is Huawei's GE (only known while parsing that capture)."""
     s = re.sub(r"\s+", "", str(name).strip())
     if re.match(r"^[a-z]{2,3}-\d", s):           # Junos ge-0/0/0, xe-, et-
         return s
@@ -52,15 +60,12 @@ def short_if(name):
     word, num = m.group(1), m.group(2)
     if word in ("GE", "XGE", "40GE", "100GE", "MEth"):   # Huawei keeps its own short names
         return word + num
-    if word.lower() == "gigabitethernet" and "/" in num and num.count("/") == 2 and HUAWEI_HINT[0]:
+    if word.lower() == "gigabitethernet" and "/" in num and num.count("/") == 2 and huawei:
         return "GE" + num
     for pat, short in IF_SHORT:
         if re.fullmatch(pat, word, re.I):
             return short + num
     return word + num
-
-
-HUAWEI_HINT = [False]
 
 
 def if_key(name):
@@ -301,13 +306,13 @@ def parse_tables(text):
     return res
 
 
-def parse_config(text):
+def parse_config(text, huawei=False):
     """Cisco-style config: per-interface IP, channel-group, vPC peer-link; device mgmt IP."""
     ifs, cur = {}, None
     for line in text.splitlines():
         m = re.match(r"^interface\s+(\S+)", line, re.I)
         if m:
-            cur = short_if(m.group(1))
+            cur = short_if(m.group(1), huawei)
             ifs[cur] = {}
             continue
         if cur is None or not line.startswith((" ", "\t")):
@@ -381,7 +386,86 @@ ANON = {"router": "R", "firewall": "FW", "switch-l3": "SW", "switch-l2": "SW", "
         "phone": "PH", "server": "SRV", "pc": "PC", "wlc": "WLC", "generic": "DEV"}
 
 
-def build(captures, args):
+ACCEPTED = ("Accepted: show cdp neighbors [detail], show lldp neighbors [detail] (Cisco, Arista; "
+            "Junos, VRP experimental), running-config.")
+CSV_HINT = "This looks like a link list: paste it in the CSV box (CLI: --csv)."
+NOT_RECOGNISED = "no CDP/LLDP neighbour table or device config found"
+
+
+def looks_like_csv(text):
+    """Every non-blank, non-comment line splits into 4 or 5 comma fields (a,a_port,b,b_port[,kind])."""
+    lines = [l for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    return bool(lines) and all(4 <= len(l.split(",")) <= 5 for l in lines)
+
+
+def read_capture(name, text, keep_domain=False):
+    """One capture parsed: (record, None), or (None, (name, reason, hint)) when it is rejected.
+
+    Recognised means at least one parser returned an entry, or the text holds a config with a
+    hostname/sysname and an interface (Phase 3, 9.2). The hostname comes from the prompt or the
+    config, else the name's stem.
+    """
+    if not text.strip():
+        return None, (name, "empty capture", ACCEPTED)
+    huawei = bool(re.search(r"huawei|vrp|display lldp", text, re.I))
+    has_config = bool(re.search(r"^\s*(hostname|sysname)\s+\S+", text, re.M) and re.search(r"^interface\s", text, re.M))
+    entries = parse_cdp_detail(text) + parse_lldp_detail(text)
+    if not entries:
+        entries = parse_tables(text)
+    if not entries and not has_config:
+        return None, (name, NOT_RECOGNISED, CSV_HINT if looks_like_csv(text) else ACCEPTED)
+    host = clean_name(find_hostname(text, PurePath(name).stem), keep_domain)
+    return dict(name=name, text=text, host=host, huawei=huawei, entries=entries,
+                config=parse_config(text, huawei) if has_config else None,
+                style=capture_vendor(text)), None
+
+
+def capture_order(rec):
+    """Total order on captures: hostname (case-blind, then exact), then text, then name.
+    Missing hostnames fall back to the name's stem; duplicates are split by text, then name."""
+    return rec["host"].lower(), rec["host"], rec["text"], rec["name"]
+
+
+def read_csv(text):
+    """Link rows from CSV text, in order: (rows, rejections). A row needs non-empty a and b."""
+    rows, rejected = [], []
+    reader = csv.reader(io.StringIO(text, newline=""))
+    for row in reader:
+        if not row or not any(c.strip() for c in row) or row[0].startswith("#") or row[0].lower() == "a":
+            continue
+        a, ai, b, bi = (row + ["", "", "", ""])[:4]
+        if not a.strip() or not b.strip():
+            rejected.append((f"CSV line {reader.line_num}", "a and b must not be empty",
+                             "Rows are a,a_port,b,b_port[,kind]."))
+            continue
+        rows.append(row)
+    return rows, rejected
+
+
+def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoints=True, title=None):
+    """A spec from (name, text) captures and optional CSV text.
+
+    Returns (spec or None, summary, notes, rejected). Notes are (kind, device, port, text): kind
+    is one-sided, guessed-vendor, port-conflict, parallel or shared-segment; device is the node
+    id in the spec (None if the node was dropped); port is the short interface name or None.
+    Rejections are (name, reason, hint). The spec is None when nothing was recognised.
+    """
+    records, rejected = [], []
+    for i, (name, text) in enumerate(captures, 1):
+        rec, rej = read_capture(name, text, keep_domain)
+        if rej:
+            # a file name is often the hostname: anonymized, a rejection names the capture by position
+            rejected.append((f"capture {i}", *rej[1:]) if anonymize else rej)
+        else:
+            records.append(rec)
+    records.sort(key=capture_order)
+    csv_rows = []
+    if csv_text is not None:
+        csv_rows, bad = read_csv(csv_text)
+        rejected.extend(bad)
+    if not records and not csv_rows:
+        return None, "nothing imported", [], rejected
+
     devs = OrderedDict()          # name -> dict(platform, caps, ip, vendor, type, local)
     seen = []                     # (local, local_if, remote, remote_if, src)
     configs = {}
@@ -394,20 +478,15 @@ def build(captures, args):
             devs[name] = dict(platform="", caps="", ip=None, local=False, model=None, mrank=0, style=None)
         return lower[key]
 
-    for path in captures:
-        text = Path(path).read_text(encoding="utf-8", errors="replace")
-        HUAWEI_HINT[0] = bool(re.search(r"huawei|vrp|display lldp", text, re.I))
-        host = clean_name(find_hostname(text, Path(path).stem), args.keep_domain)
-        me = dev(host)
+    for rec in records:
+        huawei = rec["huawei"]
+        me = dev(rec["host"])
         devs[me]["local"] = True
-        devs[me]["style"] = capture_vendor(text)
-        if re.search(r"^\s*(hostname|sysname)\s+\S+", text, re.M) and re.search(r"^interface\s", text, re.M):
-            configs[me] = parse_config(text)
-        entries = parse_cdp_detail(text) + parse_lldp_detail(text)
-        if not entries:
-            entries = parse_tables(text)
-        for e in entries:
-            other = dev(clean_name(e["dev"], args.keep_domain))
+        devs[me]["style"] = rec["style"]
+        if rec["config"] is not None:
+            configs[me] = rec["config"]
+        for e in rec["entries"]:
+            other = dev(clean_name(e["dev"], keep_domain))
             d = devs[other]
             if e.get("platform") and len(e["platform"]) > len(d["platform"]):
                 d["platform"] = e["platform"]
@@ -421,7 +500,7 @@ def build(captures, args):
             if port and re.fullmatch(r"(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", port.strip(), re.I):
                 port = None            # LLDP port id sent as a MAC: not an interface name
                 d["mac_port"] = True
-            seen.append((me, short_if(e["local"]), other, short_if(port) if port else None, e["src"]))
+            seen.append((me, short_if(e["local"], huawei), other, short_if(port, huawei) if port else None, e["src"]))
 
     # IOS "show lldp neighbors" cuts Device IDs at 20 characters: fold them into the full name
     for name in list(devs):
@@ -431,14 +510,10 @@ def build(captures, args):
                 seen[:] = [(a, ai, full[0] if b == name else b, bi, s) for a, ai, b, bi, s in seen]
                 del devs[name]
 
-    if args.csv:
-        with open(args.csv, newline="", encoding="utf-8") as f:
-            for row in csv.reader(f):
-                if not row or row[0].startswith("#") or row[0].lower() == "a":
-                    continue
-                a, ai, b, bi = (row + ["", "", "", ""])[:4]
-                seen.append((dev(a), short_if(ai) if ai else None, dev(b), short_if(bi) if bi else None,
-                             (row[4] if len(row) > 4 else "csv")))
+    for row in csv_rows:
+        a, ai, b, bi = (row + ["", "", "", ""])[:4]
+        seen.append((dev(a), short_if(ai) if ai else None, dev(b), short_if(bi) if bi else None,
+                     (row[4] if len(row) > 4 else "csv")))
 
     notes = []
     # devices: vendor/type; config mgmt IP wins over neighbour-advertised IP
@@ -449,7 +524,8 @@ def build(captures, args):
             d["vendor"] = d["vendor"] or "huawei"
             d["model"] = d["model"] or hm.group(1)
             d["platform"] = "huawei " + hm.group(1)
-            notes.append(f"{name}: vendor/model guessed from the hostname ({hm.group(1)} -> Huawei)")
+            notes.append(["guessed-vendor", name, None, None,
+                          lambda show, n=name, m=hm.group(1): f"{show(n)}: vendor/model guessed from the hostname ({m} -> Huawei)"])
             d["vendor"], d["type"] = "huawei", infer(d["platform"], d["caps"])[1]
         if re.search(r"(?i)\bto\b|\blink\b|\bptp\b|radio|\bmw\b|microwave", name) and (d["type"] in ("ap", "switch-l2", "generic")):
             d["type"] = "microwave"
@@ -464,7 +540,7 @@ def build(captures, args):
             d["tier"] = ntier        # a spine / border switch sits above the leaves
         if name in configs and configs[name][1]:
             d["ip"] = configs[name][1]
-    if args.no_endpoints:
+    if not endpoints:
         drop = {n for n, d in devs.items() if d["type"] in ("phone", "pc") and not d["local"]}
         for n in drop:
             del devs[n]
@@ -495,33 +571,41 @@ def build(captures, args):
     for L in links.values():
         a, b = L["a"][0], L["b"][0]
         if devs.get(a, {}).get("local") and devs.get(b, {}).get("local") and len(L["seen"]) == 1:
-            notes.append(f"one-sided: {a} {L['a'][1]} -> {b} {L['b'][1]} (not reported back by {L['b'][0] if L['a'][0].lower() in L['seen'] else a})")
-    pair_ports = defaultdict(list)
+            back = L["b"][0] if L["a"][0].lower() in L["seen"] else a
+            notes.append(["one-sided", a, None, L["a"][1],
+                          lambda show, a=a, b=b, pa=L["a"][1], pb=L["b"][1], back=back:
+                          f"one-sided: {show(a)} {pa} -> {show(b)} {pb} (not reported back by {show(back)})"])
+    pair_ports, port_name = defaultdict(list), {}
     for L in links.values():
         for side, other in (("a", "b"), ("b", "a")):
             pass
         k = (L["a"][0].lower(), if_key(L["a"][1]) if L["a"][1] else None)
         pair_ports[k].append(L["b"][0])
+        port_name.setdefault(k, L["a"][1])
         k = (L["b"][0].lower(), if_key(L["b"][1]) if L["b"][1] else None)
         pair_ports[k].append(L["a"][0])
+        port_name.setdefault(k, L["b"][1])
     for (d, p), others in pair_ports.items():
         if p and len(set(o.lower() for o in others)) > 1 and not devs.get(lower.get(d, d), {}).get("local"):
-            notes.append(f"conflict: {lower.get(d, d)} port {p} has several neighbours {sorted(set(others))} "
-                         f"(hub, unmanaged switch or stale entry?)")
+            notes.append(["port-conflict", lower.get(d, d), None, port_name[(d, p)],
+                          lambda show, dv=lower.get(d, d), p=p, others=tuple(others):
+                          f"conflict: {show(dv)} port {p} has several neighbours {sorted(set(map(show, others)))} "
+                          f"(hub, unmanaged switch or stale entry?)"])
 
-    # names, ids, anonymisation
+    # names, ids, anonymisation: anonymized, the id comes from the label too, so no hostname is left
     ids, labels, counter = {}, {}, defaultdict(int)
     for name, d in devs.items():
-        nid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "dev"
-        while nid in ids.values():
-            nid += "-x"
-        ids[name] = nid
-        if args.anonymize:
+        if anonymize:
             pre = ANON.get(d["type"], "DEV")
             counter[pre] += 1
             labels[name] = f"{pre}{counter[pre]}"
         else:
             labels[name] = name + ("…" if d.get("truncated") and not d["local"] else "")
+        source = labels[name] if anonymize else name
+        nid = re.sub(r"[^a-z0-9]+", "-", source.lower()).strip("-") or "dev"
+        while nid in ids.values():
+            nid += "-x"
+        ids[name] = nid
 
     def kind_for(a, ai, b, bi):
         for dv, pt in ((a, ai), (b, bi)):
@@ -544,11 +628,11 @@ def build(captures, args):
         if d["vendor"]:
             n["vendor"] = d["vendor"]
         mdl = d["model"] or (model_from_desc(d["platform"]) if d["platform"] else None)
-        if mdl and not args.anonymize:
+        if mdl and not anonymize:
             n["model"] = mdl
         elif mdl:
             n["model"] = re.sub(r"\(.*?\)", "", mdl).strip()
-        if d["ip"] and not args.anonymize:
+        if d["ip"] and not anonymize:
             n["sublabel"] = d["ip"]
         n["tier"] = tier
         nodes.append(dict(n))
@@ -568,7 +652,7 @@ def build(captures, args):
             lk["label"] = f"Po{po}"
         for dv, pt in ((a, ai), (b, bi)):
             cfg = configs.get(dv)
-            if cfg and pt and cfg[0].get(pt, {}).get("ip") and not args.anonymize:
+            if cfg and pt and cfg[0].get(pt, {}).get("ip") and not anonymize:
                 lk.setdefault("label", cfg[0][pt]["ip"])
         out_links.append(dict(lk))
 
@@ -617,8 +701,9 @@ def build(captures, args):
             far = l[o]
             l["a"], l["b"] = {"node": sid}, dict(far)
         out_links.append(OrderedDict(id="", a={"node": nid, "port": pt}, b={"node": sid}, kind="physical"))
-        notes.append(f"{labels.get(next(n for n in ids if ids[n] == nid))} {pt}: {len(items)} neighbours on one port "
-                     f"-> drawn through a shared segment (L2 transport, radio or hub between them)")
+        notes.append(["shared-segment", None, nid, pt,
+                      f"{labels.get(next(n for n in ids if ids[n] == nid))} {pt}: {len(items)} neighbours on one port "
+                      f"-> drawn through a shared segment (L2 transport, radio or hub between them)"])
     for i, l in enumerate(out_links, 1):
         l["id"] = f"l{i}"
 
@@ -628,8 +713,9 @@ def build(captures, args):
             pairs[tuple(sorted((l["a"]["node"], l["b"]["node"])))] += 1
     for (a, b), n in pairs.items():
         if n > 1:
-            notes.append(f"{n} parallel links {a} <-> {b}: if they form a port-channel, set kind: lag "
-                         "(or pass the configs)")
+            notes.append(["parallel", None, a, None,
+                          f"{n} parallel links {a} <-> {b}: if they form a port-channel, set kind: lag "
+                          "(or pass the configs)"])
 
     # every direct neighbour hanging below a captured access device shares the row right under it
     # (switches, APs, shared segments): links that skip a row run behind other icons and read as
@@ -657,13 +743,18 @@ def build(captures, args):
         used_tiers = {n["tier"] for n in nodes}
     tiers = [t for t in TIER_ORDER if t in used_tiers]
     spec = OrderedDict(netcasso=1)
-    spec["meta"] = {"title": args.title or "Network topology (from CDP/LLDP)", "canvas": "16:9"}
+    spec["meta"] = {"title": title or "Network topology (from CDP/LLDP)", "canvas": "16:9"}
     spec["layout"] = {"style": "hierarchical", "direction": "TB", "tiers": tiers}
     spec["nodes"] = nodes
     spec["links"] = out_links
     summary = (f"{len(nodes)} devices ({sum(1 for d in devs.values() if d['local'])} with captures), "
                f"{len(out_links)} links, {len(configs)} configs")
-    return spec, summary, notes
+    # note texts are written last, when the labels are known: anonymized, they show labels only
+    def show(name):
+        return labels.get(name, "a dropped device") if anonymize else name
+    notes = [(kind, nid if nid is not None else ids.get(name), port, text(show) if callable(text) else text)
+             for kind, name, nid, port, text in notes]
+    return spec, summary, notes, rejected
 
 
 def plain(o):

@@ -10,11 +10,11 @@ layout:
   - core
   - access
 nodes:
-- id: ex-border
-  type: router
-  label: ex-border
-  vendor: juniper
-  tier: edge
+- id: agg-1
+  type: switch-l3
+  label: AGG-1
+  vendor: huawei
+  tier: core
 - id: spine1
   type: switch-l3
   label: SPINE1
@@ -22,19 +22,19 @@ nodes:
   model: DCS-7280SR3-48YC8
   sublabel: 10.10.0.1
   tier: core
-- id: fw-edge-1
-  type: firewall
-  label: FW-EDGE-1
-  tier: edge
-- id: agg-1
-  type: switch-l3
-  label: AGG-1
-  vendor: huawei
-  tier: core
 - id: acc-7
   type: switch-l2
   label: ACC-7
   tier: access
+- id: ex-border
+  type: router
+  label: ex-border
+  vendor: juniper
+  tier: edge
+- id: fw-edge-1
+  type: firewall
+  label: FW-EDGE-1
+  tier: edge
 - id: leaf1
   type: switch-l2
   label: leaf1
@@ -47,35 +47,35 @@ nodes:
 links:
 - id: l1
   a:
-    node: ex-border
-    port: xe-0/0/48
-  b:
-    node: spine1
-    port: Eth3
-  kind: physical
-- id: l2
-  a:
-    node: ex-border
-    port: ge-0/0/0
-  b:
-    node: fw-edge-1
-    port: Eth1/1
-  kind: physical
-- id: l3
-  a:
     node: agg-1
     port: XGE0/0/1
   b:
     node: spine1
     port: Eth4
   kind: physical
-- id: l4
+- id: l2
   a:
     node: agg-1
     port: GE0/0/10
   b:
     node: acc-7
     port: GE0/0/24
+  kind: physical
+- id: l3
+  a:
+    node: ex-border
+    port: xe-0/0/48
+  b:
+    node: spine1
+    port: Eth3
+  kind: physical
+- id: l4
+  a:
+    node: ex-border
+    port: ge-0/0/0
+  b:
+    node: fw-edge-1
+    port: Eth1/1
   kind: physical
 - id: l5
   a:

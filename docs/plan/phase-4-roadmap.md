@@ -320,6 +320,8 @@ importer works from text and says no clearly.
   - the planned `import-dc-lldp` regeneration (stored spec, static SVG, draw.io), with the diff
     explained in the commit message;
   - the importer test runs sorted, reversed and shuffled orders.
+- `--anonymize` fixed (R-04, added during m3): no original hostname in node ids, labels,
+  sublabels, link ids, notes or rejections.
 
 **Covers.** Steps 5–6; N-08 (seed and order parts); R-02, R-03, R-04, R-06, R-07 and R-21 at the
 library level (the UI comes in m4 and m6); R-28 (Junos and VRP parse through the same path).
@@ -340,6 +342,29 @@ library level (the UI comes in m4 and m6); R-28 (Junos and VRP parse through the
 places than `HUAWEI_HINT`. If it overruns, the structured notes slide to the start of m4: they
 are needed only for the review list in m6.
 
+**Result (m3, 2026-12-04).** Branch `m3-determinism`, one commit per step plus the anonymize fix.
+- Step 5: the byline date comes from `date=`, then `meta.date`, then `SOURCE_DATE_EPOCH`, then
+  today (ADR 0006). The `PYTHONHASHSEED=0` pin is gone; no other set loop showed up.
+- Step 6: `import_captures(captures, csv_text=...)` with `Capture`, `Note`, `Rejection`,
+  `ImportResult` and `CaptureImportError`. Captures sort by (hostname lower-cased, hostname,
+  text, name); every order of both fixture sets gives the same bytes. Note kinds are
+  `one-sided`, `guessed-vendor`, `port-conflict`, `parallel` and `shared-segment`.
+- The planned `import-dc-lldp` regeneration: node order only (agg-1 first), links l1–l4
+  renumbered, same nodes, links, ports and kinds. `campus-cdp` is byte-identical.
+- `--anonymize` leaked hostnames through node ids (and so link endpoints and segment ids),
+  note texts and rejection names (a file name is often the hostname). Now ids come from the
+  labels, notes are written through the labels, and an anonymized rejection is named
+  "capture N". A test imports both fixture sets with anonymize on, renders the spec, static,
+  animated and draw.io outputs, and finds no fixture hostname, domain, file stem or IPv4
+  address in them, in the notes, rejections, summary or CLI output. A synthetic set covers the
+  five note kinds. No golden changed.
+- R-06's acceptance case could not fire: a capture left out makes that device a
+  neighbour-only node, and one-sided needs both ends captured. The case now deletes one
+  neighbour line instead; R-32 (should, m6) counts neighbour-only devices in the summary.
+- Still in anonymized output: the model (`C9200-48P`, `DCS-7280SR3-48YC8`), and for a Huawei
+  name the model part guessed from the hostname (`S5735`). R-04 says models are removed;
+  see Open.
+
 ### m4: walking skeleton (step 7 and server)
 
 **Goal.** End to end: run `netcasso`, the browser opens, paste captures, see the diagram,
@@ -358,7 +383,8 @@ download the SVG.
     reading, static allowlist;
   - CSP and the other headers;
   - one lock around render and import;
-  - an access log without bodies or query strings.
+  - an access log with only method, path (no query string), status and timing. Request
+    bodies and error text are never logged (N-03).
   - Tests: one or more per row of 4.4 (condition 1).
 - **Skeleton page.** Plain HTML and ES modules with no build (ADR 0001):
   - one capture textarea with "add another";
@@ -442,7 +468,8 @@ clear rejections. Bad input never takes the server down.
 **Scope**
 - Capture slots and drop files, read in the browser as text. A CSV box (R-03). The anonymize and
   drop-endpoints options (R-04). A "load sample captures" button (the demo sets from m1).
-- The review list of notes (R-06) and the rejection list naming the slot (R-07). A local page
+- The review list of notes (R-06) and the rejection list naming the slot (R-07). The summary
+  counts devices seen only as neighbours (R-32). A local page
   that explains how to anonymize and contribute a capture (R-25). Junos and VRP are labelled
   "experimental" (R-28).
 - Running-config in the same capture passes through (R-21: the importer already supports it).
@@ -456,13 +483,15 @@ clear rejections. Bad input never takes the server down.
   line. Run every route, including failing ones, then grep the console output, `$HOME`,
   `$TMPDIR` and the package dir.
 
-**Covers.** R-02, R-03, R-04, R-06, R-07, R-21, R-25, R-28; N-03; N-13.
+**Covers.** R-02, R-03, R-04, R-06, R-07, R-21, R-25, R-28, R-32; N-03; N-13.
 
 **Depends on.** m4 (m5 for the shared error display).
 
 **Done when (by hand)**
-1. Import `multivendor-lldp` with one capture left out: the list shows a "one-sided" note naming
-   the device and port.
+1. Import `multivendor-lldp` with the `Et1 leaf1.dc.example` line deleted from `spine1.txt`:
+   the list shows a "one-sided" note naming `leaf1` and `Eth49/1`. Then leave `spine1.txt` out:
+   the summary reads 6 devices, 3 with captures and 3 seen only as neighbours, `SPINE1` among
+   them (R-32).
 2. Paste random text in one slot and good captures in the others: one error names that slot, and
    the rest import.
 3. Import `cisco-cdp` with anonymize on, download the spec, SVG and draw.io, then grep them for
@@ -684,6 +713,7 @@ acceptance test is first run by hand.
 | R-29 | m10 | |
 | R-30 | m9, m10 | WebKit job m9, manual Safari check m10 |
 | R-31 | m8 | Folder, overlay and `add_icons`. The read-only UI listing is cut (section 8; now R-48, later) |
+| R-32 | m6 | Added in m3: neighbour-only count in the import summary |
 
 **Flags.** No must is left without a milestone. Three Phase 2 items changed at approval
 (Phase 2, section 8):
@@ -730,6 +760,10 @@ acceptance test is first run by hand.
 - **O-P4-3**: the CI minutes left on the private plan. If P5 runs short, the public switch moves
   earlier or Windows and macOS run less often.
 - **O-P4-4**: publish to PyPI by hand or by trusted publishing from CI. Decided in m10.
+- **O-P4-5** (from m3): anonymized imports keep the device model (`C9200-48P`), and for a
+  Huawei name the model part guessed from the hostname (`S5735`). R-04 says models are removed.
+  Either drop them (icons fall back to the generic type) or amend R-04 to keep platform models,
+  which identify no site. Decide before m6.
 - **O7 (from Phase 2)**: the 10 MB wheel cap. m1 measures it; the estimate is 1–2 MB.
 
 ## 6. Total

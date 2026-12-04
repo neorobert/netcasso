@@ -6,14 +6,15 @@ scripts and `python -m netcasso.engine.<module>` both end up here. The `netcasso
 subcommands comes with migration step 7.
 """
 import argparse
+import datetime
 import sys
 from pathlib import Path
 
 import yaml
 
 from . import api
-from .api import SpecError
-from .engine import import_neighbors, validate as _validate
+from .api import NetcassoError, SpecError
+from .engine import validate as _validate
 
 
 def _read_spec(spec_path):
@@ -26,9 +27,24 @@ def _read_spec(spec_path):
 
 
 def _print_spec_errors(spec_path, err):
+    if not getattr(err, "issues", ()):
+        print(f"FAIL {spec_path}: {err}")
+        return
     print(f"FAIL {spec_path}: spec has {len(err.issues)} error(s); run validate.py for details")
     for e in err.issues:
         print(f"  ERROR   {e}")
+
+
+def _iso_date(text):
+    try:
+        if len(text) == 10:
+            return datetime.date.fromisoformat(text)
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError("expected YYYY-MM-DD")
+
+
+DATE_HELP = "byline date YYYY-MM-DD; beats meta.date, then SOURCE_DATE_EPOCH, then today"
 
 
 def render_svg_main(argv):
@@ -36,6 +52,7 @@ def render_svg_main(argv):
     ap.add_argument("spec")
     ap.add_argument("-o", "--out")
     ap.add_argument("--scene")
+    ap.add_argument("--date", type=_iso_date, help=DATE_HELP)
     ap.add_argument("--no-cache", action="store_true",
                     help="accepted and ignored: no layout cache is written")
     a = ap.parse_args(argv)
@@ -44,8 +61,8 @@ def render_svg_main(argv):
     if spec is None:
         return 1
     try:
-        r = api.render_svg(spec, scene=a.scene)
-    except SpecError as e:
+        r = api.render_svg(spec, scene=a.scene, date=a.date)
+    except NetcassoError as e:
         _print_spec_errors(spec_path, e)
         return 1
     out = Path(a.out) if a.out else spec_path.with_suffix(".svg")
@@ -60,15 +77,16 @@ def render_anim_main(argv):
     ap = argparse.ArgumentParser(description="Render a Netcasso spec to an animated SVG")
     ap.add_argument("spec")
     ap.add_argument("-o", "--out")
+    ap.add_argument("--date", type=_iso_date, help=DATE_HELP)
     a = ap.parse_args(argv)
     spec_path = Path(a.spec)
     spec = _read_spec(spec_path)
     if spec is None:
         return 1
     try:
-        r = api.render_anim(spec)
-    except SpecError as e:
-        if e.issues:
+        r = api.render_anim(spec, date=a.date)
+    except NetcassoError as e:
+        if not isinstance(e, SpecError) or e.issues:
             _print_spec_errors(spec_path, e)
         else:
             print(f"FAIL {spec_path}: {e}; use render_svg.py")
@@ -141,10 +159,21 @@ def import_main(argv):
     args = ap.parse_args(argv)
     if not args.captures and not args.csv:
         ap.error("give at least one capture file or --csv")
-    spec, summary, notes = import_neighbors.build(args.captures, args)
-    text = yaml.safe_dump(import_neighbors.plain(spec), sort_keys=False, allow_unicode=True)
+    # names are file names, not paths: messages and specs never show local folders
+    captures = [api.Capture(Path(p).name, Path(p).read_text(encoding="utf-8", errors="replace"))
+                for p in args.captures]
+    csv_text = Path(args.csv).read_text(encoding="utf-8") if args.csv else None
+    r = api.import_captures(captures, csv_text=csv_text, anonymize=args.anonymize,
+                            keep_domain=args.keep_domain, endpoints=not args.no_endpoints,
+                            title=args.title)
+    for rej in r.rejected:
+        print(f"  rejected  {rej.name}: {rej.reason}. {rej.hint}", file=sys.stderr)
+    if r.spec is None:
+        print(f"FAIL {args.output}: nothing imported, no file written", file=sys.stderr)
+        return 1
+    text = yaml.safe_dump(r.spec, sort_keys=False, allow_unicode=True)
     Path(args.output).write_text(text, encoding="utf-8", newline="\n")
-    print(f"OK   {args.output}: {summary}", file=sys.stderr)
-    for n in notes:
+    print(f"OK   {args.output}: {r.summary}", file=sys.stderr)
+    for n in r.notes:
         print(f"  note  {n}", file=sys.stderr)
     return 0

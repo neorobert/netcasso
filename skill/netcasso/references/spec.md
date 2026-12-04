@@ -22,6 +22,7 @@ outputs:   [svg, anim-svg, drawio, png]
 | `title` | string | — | required |
 | `subtitle` | string | — | |
 | `author` | string | — | shown in title block |
+| `date` | `"YYYY-MM-DD"` | today | byline date. First one set wins: `--date` on `render_svg.py` / `render_anim_svg.py`, then `meta.date`, then `SOURCE_DATE_EPOCH` (UTC), then today. Pin it for byte-identical renders |
 | `theme` | `light` \| `dark` | `light` | |
 | `canvas` | `"16:9"` \| `A4-landscape` \| `A3-landscape` \| `A4-portrait` | `16:9` | **quote `"16:9"`**: unquoted, YAML reads it as the number 969. A shape hint: the layout spreads towards it and the frame hugs the drawing (padded only when the drawing is far off that shape, so text is never lost in blank margins). Big drawings grow the canvas instead of shrinking text. Tall drawings get the legend beside them |
 | `legend` | bool | `true` | auto-built from link kinds / colours used |

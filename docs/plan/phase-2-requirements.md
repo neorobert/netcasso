@@ -45,7 +45,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 | R-03 | Import a link list as CSV rows `a,a_port,b,b_port[,kind]`, alone or together with captures. | J3 | Paste three rows (CORE-01–SW1, CORE-01–SW2, FW-A–CORE-01). Expect 4 devices and 3 links, and a diagram that passes validation. |
 | R-04 | Import options: anonymize (hostnames → R1/SW1/FW1…, IPs, serials and models removed) and drop endpoints. | J2 | Import `cisco-cdp` with anonymize on. Search the spec, SVG, PNG and draw.io output for every fixture hostname, IP and serial: 0 hits. With drop endpoints on, phones and PCs seen only as neighbours are gone. |
 | R-05 | The spec is the single source of truth: everything the UI changes (import result, style choices) ends up in the YAML the user sees and downloads. Comments and key order in the user's YAML survive a UI change. If Phase 3 cannot meet that, the UI warns before it rewrites the YAML. Mechanism **depends on P3**. | all | Pick dark theme and the mono icon set, then download the spec. Rendering it with the CLI (R-17) gives the same SVG as the app's download, byline date excepted. Open `spine-leaf-evpn` (it has comments, inline and full-line), change the theme: every comment and the key order are unchanged in the editor and the downloaded spec, only `theme` differs (or, under the fallback, a warning appears before the rewrite and Cancel leaves the YAML untouched). |
-| R-06 | Importer notes are shown as a review list next to the result: one-sided links, guessed vendors, port conflicts, parallel links. | J1 | Import `multivendor-lldp` with one capture left out. The list shows at least one "one-sided" note naming the device and port. |
+| R-06 | Importer notes are shown as a review list next to the result: one-sided links, guessed vendors, port conflicts, parallel links. | J1 | Import `multivendor-lldp` with the `Et1 leaf1.dc.example` line deleted from `spine1.txt`: both ends are captured, and only `leaf1` reports the link. The list shows a "one-sided" note naming `leaf1` and `Eth49/1`. (Amended in m3: a capture left out makes that device a neighbour-only node, and no note fires; R-32 covers that case.) |
 | R-07 | Unrecognised or empty input gives an explicit error that names the capture, never a silently empty diagram. | J1, J3 | Paste a CSV, or random text, into a capture slot. Expect an error naming that slot, saying what formats are accepted, and no diagram. One bad capture among good ones is reported; the others still import. |
 | R-08 | Example gallery: open any of the 7 example specs (the import examples come through R-02). | J4 | Open every gallery entry. Each one loads into the editor and renders with no errors. |
 | R-09 | YAML editor with schema validation and readable errors. An error names the item (`links/32`) and says what is wrong in plain words. The last good preview stays visible while the spec is invalid. | J4 | Delete `kind:` from a link. The error names the link by index and id and says `kind` is required. The preview still shows the last valid diagram. Undo, and the error clears. |
@@ -70,6 +70,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 | R-29 | Docs note on icon licences: which sets are CC0 and which Apache-2.0, that carbon can appear as a fallback, the legend credit line, and what to keep when a diagram is redistributed with the legend off or as draw.io. | J1, J2 |
 | R-30 | PNG download in Safari (R-14 covers Firefox and Chrome/Edge). Automated through WebKit in the browser test job, plus one manual Safari check per release (Phase 3, 6.3). | J2 |
 | R-31 | User icons folder: vendor packs registered with `add_icons.py` live in a per-user folder (default under the user config folder; `NETCASSO_ICONS_DIR` overrides it) that the app and CLI read at startup. Same mechanism as the skill build's `--extra-icons`. No management UI. Added in Phase 3 (ADR 0012). The About-page listing of user sets moved to later (R-48, Phase 4). | J1 |
+| R-32 | The import summary counts the devices seen only as neighbours (no capture of their own), e.g. "7 devices (4 with captures, 3 seen only as neighbours)", so a capture left out shows up. No engine change in m3; added in m3 for m6. | J1 |
 
 ### Later (not v0.1)
 
@@ -120,7 +121,7 @@ means the anonymized captures under `skill/netcasso/examples/import/`.
 ## 5. Summary
 
 ### Decided
-- v0.1 scope: 17 must requirements (R-01–R-17), 11 should, 8 later (12 should after R-31 was added in Phase 3; 8 should and 13 later after the Phase 4 cuts).
+- v0.1 scope: 17 must requirements (R-01–R-17), 11 should, 8 later (12 should after R-31 was added in Phase 3; 8 should and 13 later after the Phase 4 cuts; 9 should after R-32 was added in m3).
 - The spec is the single source of truth. UI choices are written into the YAML, and the user's
   comments and key order survive, or the UI warns first (R-05).
 - The CLI is part of v0.1, limited to `import`, `validate` and `render` (R-17).

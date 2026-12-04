@@ -7,6 +7,9 @@ name: CI
 # TODO(public): when the repository goes public, restore macOS (and Windows) on pull requests
 # and pushes: remove the `if:` on the windows and macos jobs and the event switch in the
 # install job's matrix (last step of docs/plan/pre-publication-checklist.md).
+# Hash seed (N-08): each job runs the suite once under a random PYTHONHASHSEED, printed in the log
+# so a failure can be reproduced. tests/test_seeds.py (marker `seeds`) compares seed 0 with a
+# random one; it runs on Linux 3.10 (siphash24) and 3.14 (siphash13) only.
 # macOS uses a pinned image, not macos-latest, so a runner move never changes CI silently.
 # Bump the label by hand when GitHub ships a newer macOS image.
 
@@ -51,8 +54,11 @@ jobs:
             pyproject.toml
       - name: Install
         run: python -m pip install -e . -r requirements-dev.txt -c constraints.txt
-      - name: Tests (golden, importer, check_data)
-        run: python -m pytest -q -rxX
+      - name: Tests (golden, importer, check_data), random hash seed
+        run: |
+          seed=$(python -c "import random; print(random.SystemRandom().randrange(1, 2**32))")
+          echo "PYTHONHASHSEED=$seed"
+          PYTHONHASHSEED=$seed python -m pytest -q -rxX ${{ (matrix.python == '3.10' || matrix.python == '3.14') && ' ' || '-m "not seeds"' }}
       - name: Licence and tree hygiene
         run: python tools/check_clean.py
       - name: Data hygiene (N-10)
@@ -86,8 +92,11 @@ jobs:
             pyproject.toml
       - name: Install
         run: python -m pip install -e . -r requirements-dev.txt -c constraints.txt
-      - name: Tests (golden, importer, check_data)
-        run: python -m pytest -q -rxX
+      - name: Tests (golden, importer, check_data), random hash seed
+        run: |
+          seed=$(python -c "import random; print(random.SystemRandom().randrange(1, 2**32))")
+          echo "PYTHONHASHSEED=$seed"
+          PYTHONHASHSEED=$seed python -m pytest -q -rxX -m "not seeds"
       - name: Licence and tree hygiene
         run: python tools/check_clean.py
       - name: Data hygiene (N-10)
@@ -125,8 +134,11 @@ jobs:
             pyproject.toml
       - name: Install
         run: python -m pip install -e . -r requirements-dev.txt -c constraints.txt
-      - name: Tests (golden, importer, check_data)
-        run: python -m pytest -q -rxX
+      - name: Tests (golden, importer, check_data), random hash seed
+        run: |
+          seed=$(python -c "import random; print(random.SystemRandom().randrange(1, 2**32))")
+          echo "PYTHONHASHSEED=$seed"
+          PYTHONHASHSEED=$seed python -m pytest -q -rxX -m "not seeds"
       - name: Licence and tree hygiene
         run: python tools/check_clean.py
       - name: Data hygiene (N-10)
@@ -164,8 +176,11 @@ jobs:
                   print(f"{name}: {got}")
                   assert got == want, f"{name} {got} installed, floor is {want}"
           PYEOF
-      - name: Tests at the floors
-        run: python -m pytest -q -rxX
+      - name: Tests at the floors, random hash seed
+        run: |
+          seed=$(python -c "import random; print(random.SystemRandom().randrange(1, 2**32))")
+          echo "PYTHONHASHSEED=$seed"
+          PYTHONHASHSEED=$seed python -m pytest -q -rxX -m "not seeds"
 
   # N-05 (first form), N-11 on the artefact. OS list per event (CI-minutes rule above):
   # Linux always; Windows on pull requests and manual runs; macOS on the schedule, v* tags and
