@@ -80,6 +80,9 @@ the commits.
 ## 7. Go public
 
 - [ ] Settings → General → Danger zone → **Change visibility → Public**. You do this.
-- [ ] Then, in a small PR: remove the `if: github.event_name != 'push'` line from the
-  `windows-macos` job in `.github/workflows/ci.yml`, so all three OSes run on every push.
+- [ ] Then, in a small PR, restore macOS on pull requests (the `TODO(public)` comment at the top
+  of `.github/workflows/ci.yml`): remove the `if:` from the `windows` and `macos` jobs and
+  replace the event switch in the `install` job's matrix with the plain list of three OSes, so
+  all three OSes run on every push and pull request. The weekly schedule can stay. Check the
+  pinned `macos-NN` label is still the newest image.
 - [ ] Open the "New issue" page: the three templates are offered and blank issues are off.

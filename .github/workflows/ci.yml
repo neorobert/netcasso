@@ -1,15 +1,21 @@
 name: CI
 
-# CI-minutes rule while the repository is private (Phase 4, P5): Linux runs on every push;
-# Windows and macOS run only on pull requests to main and on manual dispatch. Once the
-# repository is public, remove the `if:` on the windows-macos job so all three OSes run on
-# every push (last step of docs/plan/pre-publication-checklist.md). The install job's matrix
-# follows the same rule and loses its push-only short list at the same time.
+# CI-minutes rule while the repository is private (Phase 4, P5). macOS minutes cost the most.
+#   - Linux: every push, pull request, scheduled and manual run.
+#   - Windows: pull requests to main and manual dispatch.
+#   - macOS: the weekly schedule, v* tags and manual dispatch only. Not on pull requests.
+# TODO(public): when the repository goes public, restore macOS (and Windows) on pull requests
+# and pushes: remove the `if:` on the windows and macos jobs and the event switch in the
+# install job's matrix (last step of docs/plan/pre-publication-checklist.md).
+# macOS uses a pinned image, not macos-latest, so a runner move never changes CI silently.
+# Bump the label by hand when GitHub ships a newer macOS image.
 
 on:
   push:
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"  # Mondays 04:17 UTC, on the default branch only
   workflow_dispatch:
 
 permissions:
@@ -54,15 +60,53 @@ jobs:
       - name: Validate examples
         run: python skill/netcasso/scripts/validate.py src/netcasso/data/examples/*.yaml src/netcasso/data/examples/import/*.yaml
 
-  windows-macos:
-    name: ${{ matrix.os }} / Python ${{ matrix.python }}
-    if: github.event_name != 'push'
-    runs-on: ${{ matrix.os }}
+  windows:
+    name: Windows / Python ${{ matrix.python }}
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        python: ["3.10", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            constraints.txt
+            pyproject.toml
+      - name: Install
+        run: python -m pip install -e . -r requirements-dev.txt -c constraints.txt
+      - name: Tests (golden, importer, check_data)
+        run: python -m pytest -q -rxX
+      - name: Licence and tree hygiene
+        run: python tools/check_clean.py
+      - name: Data hygiene (N-10)
+        run: python tools/check_data.py
+      - name: Validate examples
+        run: python skill/netcasso/scripts/validate.py src/netcasso/data/examples/*.yaml src/netcasso/data/examples/import/*.yaml
+
+  # Weekly, v* tags and manual runs only while private (CI-minutes rule above).
+  macos:
+    name: macOS / Python ${{ matrix.python }}
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
         python: ["3.10", "3.14"]
     defaults:
       run:
@@ -123,8 +167,9 @@ jobs:
       - name: Tests at the floors
         run: python -m pytest -q -rxX
 
-  # N-05 (first form), N-11 on the artefact. Linux on every push; Windows and macOS only on pull
-  # requests and manual runs while the repository is private (CI-minutes rule above).
+  # N-05 (first form), N-11 on the artefact. OS list per event (CI-minutes rule above):
+  # Linux always; Windows on pull requests and manual runs; macOS on the schedule, v* tags and
+  # manual runs.
   install:
     name: Install from wheel / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -132,7 +177,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
+        os: >-
+          ${{ fromJSON(
+            github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest", "macos-26"]' ||
+            github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' ||
+            (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')) && '["ubuntu-latest", "macos-26"]' ||
+            '["ubuntu-latest"]'
+          ) }}
     defaults:
       run:
         shell: bash
