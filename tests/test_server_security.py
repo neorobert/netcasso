@@ -269,6 +269,20 @@ def test_log_has_one_line_per_request_and_no_secrets():
     assert lines[4].startswith("FOO /x 501 ")
 
 
+def test_log_time_starts_at_the_request_not_at_the_connection():
+    """Browsers open spare connections and send on them later: that idle time is not the
+    server's (the m4 hand test logged ~900 ms for files served in a few)."""
+    with running() as s:
+        with socket.create_connection(("127.0.0.1", s.port), timeout=5) as c:
+            time.sleep(0.5)
+            c.sendall(f"GET /app.js HTTP/1.1\r\nHost: 127.0.0.1:{s.port}\r\n\r\n".encode())
+            while c.recv(65536):
+                pass
+        lines = list(s.log_lines)
+    assert len(lines) == 1 and lines[0].startswith("GET /app.js 200 "), lines
+    assert int(lines[0].split()[-1][:-2]) < 400, lines
+
+
 def test_error_responses_never_quote_the_request(srv):
     marker = "SECRET-7f3a"
     responses = [

@@ -164,6 +164,11 @@ class Handler(BaseHTTPRequestHandler):
     # with a bare body: no status line and no security headers. Nobody speaks 0.9.
     default_request_version = "HTTP/1.0"
     timeout = 30                        # a half-sent request can't hold a thread forever
+    # Headers and body leave in one write, flushed when the response is done: with the
+    # stdlib's unbuffered writer they went as separate small writes, and Nagle could hold the
+    # second one back until the client acknowledged the first.
+    wbufsize = 64 * 1024
+    disable_nagle_algorithm = True
 
     def version_string(self):            # no Python version in the Server header
         return "netcasso"
@@ -178,14 +183,20 @@ class Handler(BaseHTTPRequestHandler):
     def log_error(self, format, *args):
         pass
 
+    # The log times the server's work, from the request line to the response: not the time
+    # a connection sat open before its request came (browsers open spare connections early).
     def handle_one_request(self):
         self._status = None
-        t0 = time.perf_counter()
+        self._t0 = None
         try:
             super().handle_one_request()
         finally:
             if self._status is not None:
-                self.server.log(self._log_line(t0))
+                self.server.log(self._log_line(self._t0 or time.perf_counter()))
+
+    def parse_request(self):             # called as soon as the request line is in
+        self._t0 = time.perf_counter()
+        return super().parse_request()
 
     def _log_line(self, t0):
         cmd = self.command if self.command and re.fullmatch(r"[A-Z]{1,16}", self.command) else "INVALID"
