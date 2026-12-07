@@ -379,3 +379,31 @@ def test_duplicate_hostname_notes_anonymized():
     assert len(dup) == 2
     text = (dump(r) + "".join(f"{n.text} {n.device} {n.port}" for n in r.notes)).lower()
     assert "qzx" not in text
+
+
+# ---------------------------------------------------------------- lab fixture: two "Switch"es
+LAB = REPO / "tests" / "fixtures" / "captures" / "cisco" / "lab-duplicate-names"
+
+
+def test_lab_duplicate_names_fixture():
+    """Packet Tracer lab: RouterA and RouterB captured, each with a 2960 called "Switch" on its
+    Gi0/1 (Fa0/1 at the switch end). Two switches, not one with a port conflict."""
+    caps = [Capture(p.name, p.read_text(encoding="utf-8")) for p in sorted(LAB.glob("*.txt"))]
+    r = every_order(caps)
+    assert labels(r) == ["RouterA", "RouterB", "Switch", "Switch-2"]
+    assert len(r.spec["links"]) == 3
+    assert not [n for n in r.notes if n.kind == "port-conflict"]
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 1 and dup[0].port == "Fa0/1"
+    types = {n["label"]: (n["type"], n["tier"]) for n in r.spec["nodes"]}
+    assert types["Switch"][0] == types["Switch-2"][0] == "switch-l2"
+    assert types["Switch"][1] != types["RouterA"][1]          # not in the routers' row
+
+
+@pytest.mark.parametrize("platform,caps,want", [
+    ("cisco 2960", "Switch", "switch-l2"), ("cisco 3560", "Switch Router", "switch-l3"),
+    ("cisco 2911", "Router", "router"), ("cisco 1941", "Router", "router"),
+    ("cisco 4331", "Router", "router"), ("cisco ISR4431/K9", "Router", "router"),
+])
+def test_catalyst_numbers_are_switches_isr_numbers_routers(platform, caps, want):
+    assert import_neighbors.infer(platform, caps)[1] == want

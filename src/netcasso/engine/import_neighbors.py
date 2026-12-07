@@ -116,8 +116,11 @@ PLATFORM_RULES = [  # (regex on platform/system description, vendor, type or Non
     (r"\bair-|\bc91\d\d|\bcw91|aironet|catalyst 91", "cisco", "ap"),
     (r"ip phone|\bcp-\d|\bsep[0-9a-f]{6}", "cisco", "phone"),
     (r"\bn[3579]k|nexus|\bn77", "cisco", "switch-l3"),
-    (r"\bisr|\basr|\bc8[0-9]{3}|\bc11\d\d|cisco\s?(19|29|39|44|43)\d\d|\bcsr|catalyst 8", "cisco", "router"),
-    (r"\bws-c|\bc9[2-6]\d\d|catalyst|\bc[23]9\d\d|\bc1000|\bie-\d", "cisco", "switch"),
+    # ISR G2 / 4000 model numbers only: "cisco 2960" is a Catalyst switch, not an ISR 2900
+    (r"\bisr|\basr|\bc8[0-9]{3}|\bc11\d\d|cisco\s?(?:19[24]1|29[0-5]1|39[24]5|4[34][2-6]1)\b|\bcsr|catalyst 8",
+     "cisco", "router"),
+    (r"\bws-c|\bc9[2-6]\d\d|catalyst|\bc[23]9\d\d|\bc1000|\bie-\d|cisco\s?(?:29[4-7]0|35[56]0|3[678]50)\b",
+     "cisco", "switch"),
     (r"meraki|\bms\d{3}", "cisco", "switch"),
     (r"\bmr\d{2}", "cisco", "ap"),
     (r"juniper|junos", "juniper", None),
