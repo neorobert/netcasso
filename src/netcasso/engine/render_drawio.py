@@ -259,7 +259,8 @@ def build(spec, with_scenes=True):
             off = (idx - (pair_count[k] - 1) / 2) * step
             if a > b:
                 off = -off
-            pts = []
+            # a link bent around another node (render_svg.detour): the same waypoints, editable
+            pts = [tuple(w) for w in geom.get(l["id"], {}).get("via", [])]
             par_style = ""
             if off:  # parallel links: shift both attachment points sideways -> two straight lines
                 g = geom[l["id"]]

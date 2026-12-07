@@ -476,6 +476,106 @@ def exit_dist(box, cx, cy, dx, dy, pad=6):
     return max(CLIP_R * 0.85, min(ts)) if ts else CLIP_R
 
 
+def seg_hits_box(x1, y1, x2, y2, bx):
+    """Does the segment (x1, y1)-(x2, y2) touch the box?"""
+    if max(x1, x2) < bx.x0 or min(x1, x2) > bx.x1 or max(y1, y2) < bx.y0 or min(y1, y2) > bx.y1:
+        return False
+
+    def side(px_, py_):
+        return (x2 - x1) * (py_ - y1) - (y2 - y1) * (px_ - x1)
+    s_ = [side(bx.x0, bx.y0), side(bx.x1, bx.y0), side(bx.x0, bx.y1), side(bx.x1, bx.y1)]
+    return not (all(v > 0 for v in s_) or all(v < 0 for v in s_))
+
+
+DETOUR_PAD = 8      # clearance kept between a link and a node box it bends around
+
+
+def detour(sx, sy, ex, ey, boxes, pad=DETOUR_PAD):
+    """Waypoints [w1, w2] that take the link s->e around every box it would cross, or None when
+    the straight line is clear. The detour runs parallel to the line, offset to one side just far
+    enough to clear the boxes (plus pad), with sloped legs in and out. Both sides are tried: fewer
+    hits wins, then the smaller offset, then the side towards the top (then the left)."""
+    grown = [Box(b.x0 - pad, b.y0 - pad, b.x1 + pad, b.y1 + pad, b.owner) for b in boxes]
+    block = [b for b in grown if seg_hits_box(sx, sy, ex, ey, b)]
+    if not block:
+        return None
+    ln = math.hypot(ex - sx, ey - sy) or 1
+    ux, uy = (ex - sx) / ln, (ey - sy) / ln
+    best = None
+    for sgn in (1, -1):
+        nx, ny = -uy * sgn, ux * sgn
+        rank = (0 if ny < -1e-9 or (abs(ny) <= 1e-9 and nx < 0) else 1)
+        hit_set = list(block)
+        for _ in range(4):
+            corners = [(c[0] - sx, c[1] - sy) for b in hit_set for c in
+                       ((b.x0, b.y0), (b.x1, b.y0), (b.x0, b.y1), (b.x1, b.y1))]
+            ts = [cx * ux + cy * uy for cx, cy in corners]
+            h = max(18.0, max(cx * nx + cy * ny for cx, cy in corners) + 2)
+            run = 0.6 * h                                    # sloped legs: lean, not vertical
+            t0 = max(min(ts) - run, min(ln * 0.18, 40))
+            t1 = min(max(ts) + run, ln - min(ln * 0.18, 40))
+            if t1 <= t0:
+                t0 = t1 = (min(ts) + max(ts)) / 2
+            w = [(sx + ux * t0 + nx * h, sy + uy * t0 + ny * h), (sx + ux * t1 + nx * h, sy + uy * t1 + ny * h)]
+            pts = [(sx, sy), *w, (ex, ey)]
+            hits = [b for b in grown if any(seg_hits_box(*p, *q, b) for p, q in zip(pts, pts[1:]))]
+            if not hits or all(b in hit_set for b in hits):
+                break
+            hit_set = hit_set + [b for b in hits if b not in hit_set]
+        cand = (len(hits), round(h, 3), rank, w)
+        if best is None or cand[:3] < best[:3]:
+            best = cand
+    return best[3]
+
+
+def poly_at(pts, t):
+    """Point at fraction t of the polyline's length, with the unit direction of its segment."""
+    lens = [math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(pts, pts[1:])]
+    goal, acc = t * sum(lens), 0.0
+    for (p, q), ln in zip(zip(pts, pts[1:]), lens):
+        if acc + ln >= goal and ln:
+            f = (goal - acc) / ln
+            return p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, *unit(*p, *q)
+        acc += ln
+    return (*pts[-1], *unit(*pts[-2], *pts[-1]))
+
+
+def poly_d(pts, ox=0.0, oy=0.0):
+    return "M" + " L".join(f"{x + ox:.1f},{y + oy:.1f}" for x, y in pts)
+
+
+def detour_svg(pts, kind, members, col, width, dash_attr, opacity, medium=None):
+    """A detoured link (start, waypoints, end) in the same styles as a straight one: LAG members
+    side by side with the bundle ellipse, the WAN zigzag on the middle leg, any dash."""
+    out = []
+    join = ' stroke-linejoin="round"'
+    if kind in ("lag", "vpc-peer") and members > 1:
+        spread = 4 if kind == "lag" else 5
+        _, _, ux, uy = poly_at(pts, 0.5)
+        for m in range(members):
+            o = (m - (members - 1) / 2) * spread
+            out.append(f'<path d="{poly_d(pts, -uy * o, ux * o)}" fill="none" stroke="{col}" '
+                       f'stroke-width="{width}"{join}{opacity}/>')
+        if kind == "lag":
+            cx, cy, ux, uy = poly_at(pts, 0.62)
+            ang = math.degrees(math.atan2(uy, ux)) + 90
+            out.append(f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{members * 3 + 5}" ry="5" fill="none" '
+                       f'stroke="{col}" stroke-width="1.5" transform="rotate({ang:.1f} {cx:.1f} {cy:.1f})"/>')
+        return out
+    if kind == "wan" or medium == "microwave":
+        (w1x, w1y), (w2x, w2y) = pts[1], pts[-2]
+        ux, uy = unit(w1x, w1y, w2x, w2y)
+        px, py, j = -uy, ux, 9
+        m1 = (w1x + (w2x - w1x) * 0.38, w1y + (w2y - w1y) * 0.38)
+        m2 = (w1x + (w2x - w1x) * 0.62, w1y + (w2y - w1y) * 0.62)
+        pts = [*pts[:2], m1, (m1[0] + px * j, m1[1] + py * j), (m2[0] - px * j, m2[1] - py * j), m2, *pts[-2:]]
+        if medium == "microwave" and not dash_attr:
+            dash_attr = ' stroke-dasharray="7 4"'
+    out.append(f'<path d="{poly_d(pts)}" fill="none" stroke="{col}" stroke-width="{width}"{join}'
+               f'{dash_attr}{opacity}/>')
+    return out
+
+
 def unit(ax, ay, bx, by):
     d = math.hypot(bx - ax, by - ay) or 1
     return (bx - ax) / d, (by - ay) / d
@@ -730,8 +830,20 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
         rb = exit_dist(nbox[b], bx, by, -ux, -uy)
         sx, sy = ax + ux * ra + px * off, ay + uy * ra + py * off
         ex, ey = bx - ux * rb + px * off, by - uy * rb + py * off
+        # a straight link never runs through another node's box: bend it around (via waypoints)
+        via = detour(sx, sy, ex, ey, [nbox[k] for k in nbox if k not in (a, b)])
+        if via:
+            ua = unit(ax, ay, *via[0])
+            ub = unit(bx, by, *via[1])
+            ra = exit_dist(nbox[a], ax, ay, *ua)
+            rb = exit_dist(nbox[b], bx, by, *ub)
+            sx, sy = ax + ua[0] * ra, ay + ua[1] * ra
+            ex, ey = bx + ub[0] * rb, by + ub[1] * rb
+        pts = [(sx, sy), *(via or []), (ex, ey)]
         link_geom[l["id"]] = {"a": a, "b": b, "sx": sx, "sy": sy, "ex": ex, "ey": ey,
                               "ux": ux, "uy": uy, "px": px, "py": py, "kind": kind}
+        if via:
+            link_geom[l["id"]]["via"] = [list(w) for w in via]
 
         col = C[l["color"]] if l.get("color") in C else (l.get("color") or C["ink"])
         width, dash = 2, ""
@@ -753,7 +865,9 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
         opacity = ' stroke-opacity="0.55"' if st == "cut" else ""
 
         members = l.get("members", 2 if kind == "vpc-peer" else 1)
-        if kind in ("lag", "vpc-peer") and members > 1:
+        if via:
+            mid.extend(detour_svg(pts, kind, members, col, width, dash_attr, opacity, l.get("medium")))
+        elif kind in ("lag", "vpc-peer") and members > 1:
             spread = 4 if kind == "lag" else 5
             for m in range(members):
                 o = (m - (members - 1) / 2) * spread
@@ -779,6 +893,9 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
                        f'stroke-width="{width}"{dash_attr}{opacity}/>')
 
         mx, my = (sx + ex) / 2, (sy + ey) / 2
+        if via:                                            # marks sit on the middle leg
+            mx, my, ux, uy = poly_at(pts, 0.5)
+            px, py = -uy, ux
         if l.get("medium") == "fiber":
             mid.append(f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="3.5" fill="{C["bg"]}" stroke="{col}" stroke-width="1.5"/>')
         if st in ("cut", "blocked"):
@@ -794,16 +911,23 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
 
         # mid-link text is placed after every link is drawn (it must avoid all of them)
         if link_text(l):
-            pending_mid.append(dict(l=l, sx=sx, sy=sy, ex=ex, ey=ey, ux=ux, uy=uy, px=px, py=py, off=off, a=a, b=b))
+            pending_mid.append(dict(l=l, sx=sx, sy=sy, ex=ex, ey=ey, ux=ux, uy=uy, px=px, py=py, off=off, a=a, b=b,
+                                    pts=pts if via else None))
 
         # interface names near each end
         for end, (ox, oy), sgn, rr in (("a", (ax, ay), 1, ra), ("b", (bx, by), -1, rb)):
             port = l[end].get("port")
             if not port:
                 continue
-            d = rr + 10 + abs(ux) * text_w(port, 11.5) / 2 + abs(uy) * 9 + port_stagger.get((l["id"], end), 0)
-            tx = ox + ux * sgn * d + px * (off + 9)
-            ty = oy + uy * sgn * d + py * (off + 9)
+            if via:                                        # along the end's own leg
+                dx_, dy_ = ua if end == "a" else ub
+                d = rr + 10 + abs(dx_) * text_w(port, 11.5) / 2 + abs(dy_) * 9 + port_stagger.get((l["id"], end), 0)
+                tx = ox + dx_ * d - dy_ * 9 * sgn
+                ty = oy + dy_ * d + dx_ * 9 * sgn
+            else:
+                d = rr + 10 + abs(ux) * text_w(port, 11.5) / 2 + abs(uy) * 9 + port_stagger.get((l["id"], end), 0)
+                tx = ox + ux * sgn * d + px * (off + 9)
+                ty = oy + uy * sgn * d + py * (off + 9)
             labels.append(f'<text x="{tx:.1f}" y="{ty + 3.5:.1f}" text-anchor="middle" font-size="11.5" '
                           f'fill="{C["label"]}" class="halo">{esc(port)}</text>')
             w = text_w(port, 11.5)
@@ -811,23 +935,23 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
 
     # ---- mid-link text: label, VLANs, speed. Slid along its link (label_pos, or automatically)
     # to the first spot that hits no label, icon or other link; else the spot with fewest hits.
-    def seg_hits_box(x1, y1, x2, y2, bx):
-        if max(x1, x2) < bx.x0 or min(x1, x2) > bx.x1 or max(y1, y2) < bx.y0 or min(y1, y2) > bx.y1:
-            return False
-        def side(px_, py_):
-            return (x2 - x1) * (py_ - y1) - (y2 - y1) * (px_ - x1)
-        s_ = [side(bx.x0, bx.y0), side(bx.x1, bx.y0), side(bx.x0, bx.y1), side(bx.x1, bx.y1)]
-        return not (all(v > 0 for v in s_) or all(v < 0 for v in s_))
-
-    segs = {lid: (g["sx"], g["sy"], g["ex"], g["ey"]) for lid, g in link_geom.items() if "sx" in g}
+    segs = {}
+    for lid, g in link_geom.items():
+        if "sx" in g:
+            pl = [(g["sx"], g["sy"]), *map(tuple, g.get("via", [])), (g["ex"], g["ey"])]
+            segs[lid] = [(*p_, *q_) for p_, q_ in zip(pl, pl[1:])]
     for pm in pending_mid:
         l, sx, sy, ex, ey = pm["l"], pm["sx"], pm["sy"], pm["ex"], pm["ey"]
         ux, uy, px, py, off = pm["ux"], pm["uy"], pm["px"], pm["py"], pm["off"]
         mtxt = link_text(l)
         w = text_w(mtxt, 12.5)
 
-        def at(tpos):
-            cx_, cy_ = sx + (ex - sx) * tpos, sy + (ey - sy) * tpos
+        def at(tpos, ux=ux, uy=uy, px=px, py=py):
+            if pm["pts"]:                                  # detoured: along the polyline
+                cx_, cy_, ux, uy = poly_at(pm["pts"], tpos)
+                px, py = -uy, ux
+            else:
+                cx_, cy_ = sx + (ex - sx) * tpos, sy + (ey - sy) * tpos
             if abs(uy) < 0.3:  # horizontal-ish: centre above the line
                 tx_, ty_, an_ = cx_, cy_ - 10 + (off if off < 0 else 0), "middle"
             else:
@@ -842,7 +966,7 @@ def render(spec, scene_id=None, layers=None, legend_states=(), reserve_bottom=0,
         for tp in tries:
             cand = at(tp)
             hits = sum(cand[3].hit(o) for o in boxes) * 3 + sum(
-                seg_hits_box(*sg, cand[3]) for lid, sg in segs.items() if lid != l["id"])
+                seg_hits_box(*sg, cand[3]) for lid, ss in segs.items() if lid != l["id"] for sg in ss)
             if best is None or hits < best[0]:
                 best = (hits, tp, cand)
             if hits == 0:

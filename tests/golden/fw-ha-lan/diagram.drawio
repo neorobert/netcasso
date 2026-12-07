@@ -103,7 +103,12 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="l-l6" value="" style="endArrow=none;startArrow=none;html=1;rounded=0;fontSize=12.5;fontColor=#7B8794;labelBackgroundColor=#FFFFFF;strokeColor=#1F2933;strokeWidth=2;fontFamily=Segoe UI;" edge="1" parent="1" source="n-sw-1" target="n-srv">
-          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-106.6" y="390.0" />
+              <mxPoint x="106.6" y="390.0" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="el-14" value="Gi1/0/10" style="edgeLabel;html=1;resizable=0;fontSize=11.5;fontColor=#1F2933;labelBackgroundColor=#FFFFFF;fontFamily=Segoe UI;" vertex="1" connectable="0" parent="l-l6">
           <mxGeometry x="-0.72" relative="1" as="geometry">

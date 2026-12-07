@@ -88,11 +88,37 @@ def cumulative(points):
 
 
 # ---------------------------------------------------------------- primitives
-def packet(tl, pts, t_start, col, hop=HOP):
-    """One packet along pts starting at t_start; returns (svg, arrival times per node)."""
+def route(pos, geom, path):
+    """Points a packet or stream follows along path (node ids): node centres, plus the waypoints
+    of a link the renderer bent around another node. Returns (points, index of each node in them)."""
+    bent = {}
+    for g in geom.values():
+        if g.get("via"):
+            bent.setdefault((g["a"], g["b"]), [tuple(w) for w in g["via"]])
+            bent.setdefault((g["b"], g["a"]), [tuple(w) for w in reversed(g["via"])])
+    pts, at = [pos[path[0]]], [0]
+    for n0, n1 in zip(path, path[1:]):
+        pts.extend(bent.get((n0, n1), []))
+        pts.append(pos[n1])
+        at.append(len(pts) - 1)
+    return pts, at
+
+
+def packet(tl, pts, t_start, col, hop=HOP, at=None):
+    """One packet along pts starting at t_start; returns (svg, arrival times per node).
+    at: indexes of the nodes in pts (None: every point is a node). A waypoint between two nodes
+    is reached in proportion to the distance, so each hop still takes `hop` seconds."""
     fracs = cumulative(pts)
-    times = [t_start + i * hop for i in range(len(pts))]
-    kt = [0] + times + [tl.T]
+    at = list(range(len(pts))) if at is None else at
+    times = [t_start + i * hop for i in range(len(at))]
+    every = list(times)
+    if len(at) != len(pts):
+        every = []
+        for k, (i0, i1) in enumerate(zip(at, at[1:])):
+            span = (fracs[i1] - fracs[i0]) or 1
+            every.extend(times[k] + hop * (fracs[i] - fracs[i0]) / span for i in range(i0, i1))
+        every.append(times[-1])
+    kt = [0] + every + [tl.T]
     kp = [0] + fracs + [1]
     motion = (f'<animateMotion dur="{f(tl.T)}s" repeatCount="indefinite" calcMode="linear" rotate="auto" '
               f'path="{polyline(pts)}" keyTimes="{";".join(tl.k(t) for t in kt)}" '
@@ -168,8 +194,13 @@ def link_overlay(C, g, st):
              f"L{m2[0] - px * 9:.1f},{m2[1] - py * 9:.1f} L{m2[0]:.1f},{m2[1]:.1f} L{ex:.1f},{ey:.1f}")
     else:
         d = f"M{sx:.1f},{sy:.1f} L{ex:.1f},{ey:.1f}"
-    out = f'<path d="{d}" fill="none" stroke="{col}" stroke-width="3" stroke-linejoin="round"/>'
     mx, my = (sx + ex) / 2, (sy + ey) / 2
+    if g.get("via"):                       # bent around a node: overlay and marks follow it
+        pts = [(sx, sy), *map(tuple, g["via"]), (ex, ey)]
+        d = R.poly_d(pts)
+        mx, my, ux, uy = R.poly_at(pts, 0.5)
+        px, py = -uy, ux
+    out = f'<path d="{d}" fill="none" stroke="{col}" stroke-width="3" stroke-linejoin="round"/>'
     if st == "cut":
         for o in (-5, 5):
             cx, cy = mx + ux * o, my + uy * o
@@ -260,7 +291,9 @@ def build(spec, byline_date=None):
                 over.append(flash_ring(C, tl, *pos[target], t0, col, size[target]))
             elif target in geom and not geom[target].get("tunnel"):
                 g = geom[target]
-                over.append(flash_ring(C, tl, (g["sx"] + g["ex"]) / 2, (g["sy"] + g["ey"]) / 2, t0, col))
+                mx, my = ((g["sx"] + g["ex"]) / 2, (g["sy"] + g["ey"]) / 2) if not g.get("via") else \
+                    R.poly_at([(g["sx"], g["sy"]), *map(tuple, g["via"]), (g["ex"], g["ey"])], 0.5)[:2]
+                over.append(flash_ring(C, tl, mx, my, t0, col))
 
         # ---- flows
         for fid in s.get("flows", []):
@@ -269,15 +302,15 @@ def build(spec, byline_date=None):
                 continue
             col = C.get(fl.get("color") or PLANE_COLOR.get(fl.get("plane", "data"), "blue"), fl.get("color"))
             if fl["kind"] == "packet":
-                pts = [pos[n] for n in fl["path"]]
-                travel = (len(pts) - 1) * HOP
+                pts, at = route(pos, geom, fl["path"])
+                travel = (len(at) - 1) * HOP
                 start = t0 + 0.2 + fl.get("start", 0)
                 action = fl.get("action")
                 nat = fl.get("nat")
                 # a drop or a NAT needs time to read: send fewer packets, spaced further apart
                 every = 2.2 if (action == "drop" or nat) else PACKET_EVERY
                 while True:
-                    svg, times = packet(tl, pts, start, col)
+                    svg, times = packet(tl, pts, start, col, at=at)
                     under.append(svg)
                     last = fl["path"][-1]
                     for n, ta in zip(fl["path"][1:], times[1:]):
@@ -296,7 +329,7 @@ def build(spec, byline_date=None):
                     if start + travel > t1 - 0.2:
                         break
             elif fl["kind"] == "stream":
-                under.append(stream(tl, [pos[n] for n in fl["path"]], t0 + fl.get("start", 0), t1, col))
+                under.append(stream(tl, route(pos, geom, fl["path"])[0], t0 + fl.get("start", 0), t1, col))
             else:  # handshake
                 msgs = fl.get("messages", [])
                 for mi, m in enumerate(msgs):
