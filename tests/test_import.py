@@ -149,7 +149,7 @@ def test_one_sided_note_names_device_and_port():
 
 
 def test_note_kinds():
-    kinds = {"one-sided", "guessed-vendor", "port-conflict", "parallel", "shared-segment"}
+    kinds = {"one-sided", "guessed-vendor", "port-conflict", "parallel", "shared-segment", "duplicate-hostname"}
     r = api.import_captures([Capture("sw1.txt", cdp("SW1", ("CORE-01", "Gi0/1", "Gi1/0/1"),
                                                          ("CORE-01", "Gi0/2", "Gi1/0/2"),
                                                          ("AP-1", "Gi0/3", "Gi0"), ("AP-2", "Gi0/3", "Gi0")))])
@@ -262,9 +262,12 @@ def test_anonymize_note_texts():
                                        ("HUB-X", "Gi1/0/9", "Gi0/1"))),
         Capture("hub-x.txt", "nothing recognisable\n"),
     ]
-    r = api.import_captures(caps, csv_text="ACCESS-SW-A,Gi0/9,AGG-S5735-01,GE0/0/1\n", anonymize=True)
+    # HUB-X Gi0/1 seen from two captured devices: two devices (duplicate-hostname). The CSV row
+    # puts a second neighbour on EDGE-SW-Z Gi0/1: a port conflict (CSV rows never split).
+    r = api.import_captures(caps, csv_text="ACCESS-SW-A,Gi0/9,AGG-S5735-01,GE0/0/1\n"
+                                           "WAP-A,Gi0,EDGE-SW-Z,Gi0/1\n", anonymize=True)
     assert {n.kind for n in r.notes} == {"one-sided", "guessed-vendor", "port-conflict", "parallel",
-                                         "shared-segment"}
+                                         "shared-segment", "duplicate-hostname"}
     ids = {n["id"] for n in r.spec["nodes"]}
     assert all(n.device is None or n.device in ids for n in r.notes)
     text = "\n".join([dump(r), r.summary, *(str(x) for x in r.rejected),
@@ -291,3 +294,88 @@ def test_anonymize_keeps_platform_models_without_versions():
     cdp_set = api.import_captures(fixture_captures("cisco-cdp"), anonymize=True).spec
     assert "C9200-48P" in {n.get("model") for n in cdp_set["nodes"]}
     assert not any(n.get("sublabel") for n in anon["nodes"])
+
+
+# ---------------------------------------------------------------- duplicate hostnames
+def config(host, mgmt):
+    """A minimal running-config: hostname and one management address (RFC 5737)."""
+    return (f"hostname {host}\n!\ninterface Vlan1\n ip address {mgmt} 255.255.255.0\n!\n"
+            "interface FastEthernet0/1\n no shutdown\n!\n")
+
+
+def every_order(caps, **kw):
+    """The import of every order of caps; asserts they are all the same, returns one."""
+    results = [api.import_captures(list(order), **kw) for order in itertools.permutations(caps)]
+    assert len({dump(r) for r in results}) == 1
+    assert len({tuple(r.notes) for r in results}) == 1
+    return results[0]
+
+
+def labels(r):
+    return sorted(n["label"] for n in r.spec["nodes"])
+
+
+def test_cdp_and_config_of_one_host_merge():
+    r = every_order([Capture("sw-cdp.txt", cdp("SW1", ("CORE-01", "Fa0/1", "Gi1/0/1"))),
+                     Capture("sw-run.txt", config("SW1", "192.0.2.11"))])
+    assert labels(r) == ["CORE-01", "SW1"]
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 1 and "merged" in dup[0].text and dup[0].device == "sw1"
+
+
+def test_same_name_captures_with_different_cabling_split():
+    """Two lab switches both called Switch: Fa0/1 goes to R-A on one, to R-B on the other."""
+    r = every_order([Capture("one.txt", cdp("Switch", ("R-A", "Fa0/1", "Gi0/1"))),
+                     Capture("two.txt", cdp("Switch", ("R-B", "Fa0/1", "Gi0/1")))])
+    assert labels(r) == ["R-A", "R-B", "Switch", "Switch-2"]
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 1 and "split into 2 devices" in dup[0].text and "Fa0/1 reports different" in dup[0].text
+    ends = {frozenset((l["a"]["node"], l["b"]["node"])) for l in r.spec["links"]}
+    assert len(ends) == 2 and all(len(e) == 2 for e in ends)
+
+
+def test_same_name_captures_with_different_identity_split():
+    r = every_order([Capture("a.txt", config("SW1", "192.0.2.11")),
+                     Capture("b.txt", config("SW1", "192.0.2.12"))])
+    assert labels(r) == ["SW1", "SW1-2"]
+    dup = next(n for n in r.notes if n.kind == "duplicate-hostname")
+    assert "different management address" in dup.text and "192.0.2" not in dup.text
+
+
+def test_neighbour_of_a_split_host_resolves_by_back_reference():
+    """R-A is captured and sees Switch on Fa0/1; both Switch captures exist: R-A's entry joins the
+    Switch that reports R-A back, so no third switch appears."""
+    r = every_order([Capture("one.txt", cdp("Switch", ("R-A", "Fa0/1", "Gi0/1"))),
+                     Capture("two.txt", cdp("Switch", ("R-B", "Fa0/1", "Gi0/1"))),
+                     Capture("ra.txt", cdp("R-A", ("Switch", "Gi0/1", "Fa0/1")))])
+    assert labels(r) == ["R-A", "R-B", "Switch", "Switch-2"]
+    assert not [n for n in r.notes if n.kind == "one-sided"]
+
+
+def test_uncaptured_neighbour_on_one_port_from_two_devices_splits():
+    r = every_order([Capture("ra.txt", cdp("R-A", ("R-B", "Gi0/0", "Gi0/0"), ("Switch", "Gi0/1", "FastEthernet0/1"))),
+                     Capture("rb.txt", cdp("R-B", ("R-A", "Gi0/0", "Gi0/0"), ("Switch", "Gi0/1", "FastEthernet0/1")))])
+    assert labels(r) == ["R-A", "R-B", "Switch", "Switch-2"]
+    assert len(r.spec["links"]) == 3
+    assert not [n for n in r.notes if n.kind == "port-conflict"]
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 1 and dup[0].port == "Fa0/1" and "hub" in dup[0].text
+    assert "Fa0/1 seen from R-A and R-B" in dup[0].text
+
+
+def test_port_conflict_note_shows_the_port_as_written():
+    r = api.import_captures([Capture("ra.txt", cdp("R-A", ("SW9", "Gi0/1", "FastEthernet0/1")))],
+                            csv_text="R-B,Gi0/1,SW9,Fa0/1\n")
+    pc = [n for n in r.notes if n.kind == "port-conflict"]
+    assert len(pc) == 1 and "port Fa0/1 " in pc[0].text and "100m" not in pc[0].text
+
+
+def test_duplicate_hostname_notes_anonymized():
+    r = every_order([Capture("one.txt", cdp("SWITCH-QZX-Q", ("ROUTER-QZX-A", "Fa0/1", "Gi0/1"))),
+                     Capture("two.txt", cdp("SWITCH-QZX-Q", ("ROUTER-QZX-B", "Fa0/1", "Gi0/1"))),
+                     Capture("three.txt", cdp("ROUTER-QZX-C", ("HUB-QZX-Z", "Gi0/1", "Fa0/1"))),
+                     Capture("four.txt", cdp("ROUTER-QZX-D", ("HUB-QZX-Z", "Gi0/1", "Fa0/1")))], anonymize=True)
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 2
+    text = (dump(r) + "".join(f"{n.text} {n.device} {n.port}" for n in r.notes)).lower()
+    assert "qzx" not in text

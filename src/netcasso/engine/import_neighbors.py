@@ -425,15 +425,204 @@ def read_capture(name, text, keep_domain=False):
     if not entries and not has_config:
         return None, (name, NOT_RECOGNISED, CSV_HINT if looks_like_csv(text) else ACCEPTED)
     host = clean_name(find_hostname(text, PurePath(name).stem), keep_domain)
-    return dict(name=name, text=text, host=host, huawei=huawei, entries=entries,
-                config=parse_config(text, huawei) if has_config else None,
-                style=capture_vendor(text)), None
+    config = parse_config(text, huawei) if has_config else None
+    return dict(name=name, text=text, host=host, huawei=huawei, entries=entries, config=config,
+                style=capture_vendor(text), identity=capture_identity(text, config)), None
+
+
+def capture_identity(text, config):
+    """Identity fields a capture carries about its own device: {field: value}. Values are only
+    compared, never shown (N-03). The LLDP chassis ID counts only from `show lldp local...`
+    output: neighbour detail blocks carry the neighbours' chassis IDs."""
+    ident = {}
+    if config and config[1]:
+        ident["management address"] = config[1]
+    m = re.search(r"Processor board ID\s+(\S+)|System serial number\s*:\s*(\S+)", text, re.I)
+    if m:
+        ident["serial"] = (m.group(1) or m.group(2)).lower()
+    section = None
+    for line in text.splitlines():
+        if any(re.match(p, line.strip()) for p in PROMPTS):
+            section = "local" if re.search(r"lldp\s+local", line, re.I) else None
+            continue
+        m = re.match(r"^\s*Chassis\s*id\s*:\s*(\S+)", line, re.I)
+        if section == "local" and m:
+            ident["chassis ID"] = m.group(1).lower()
+            break
+    return ident
 
 
 def capture_order(rec):
     """Total order on captures: hostname (case-blind, then exact), then text, then name.
     Missing hostnames fall back to the name's stem; duplicates are split by text, then name."""
     return rec["host"].lower(), rec["host"], rec["text"], rec["name"]
+
+
+MAC_RE = re.compile(r"(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", re.I)
+
+
+def _fresh(base, taken):
+    """base-2, base-3, ...: the first that no device uses yet (case-blind); reserved on return."""
+    k = 2
+    while f"{base}-{k}".lower() in taken:
+        k += 1
+    taken.add(f"{base}-{k}".lower())
+    return f"{base}-{k}"
+
+
+def _cabling(rec, keep_domain):
+    """local interface key -> (port as written, {neighbour names, lower case}) for one capture."""
+    out = {}
+    for e in rec["entries"]:
+        ln = short_if(e["local"], rec["huawei"])
+        out.setdefault(if_key(ln), (ln, set()))[1].add(clean_name(e["dev"], keep_domain).lower())
+    return out
+
+
+def _contradiction(cluster, rec):
+    """Why rec can't be the device the cluster's captures come from, or None.
+    Identity: the same field with different values. Cabling: one local interface, disjoint
+    neighbour sets (a shared segment lists several neighbours on one port: no contradiction)."""
+    for fld in ("management address", "serial", "chassis ID"):
+        if fld in cluster["identity"] and fld in rec["identity"] and cluster["identity"][fld] != rec["identity"][fld]:
+            return f"different {fld}"
+    for key, (ln, nbrs) in rec["cabling"].items():
+        if key in cluster["cabling"] and not (nbrs & cluster["cabling"][key][1]):
+            return f"{ln} reports different neighbours"
+    return None
+
+
+def _note_merged(first, k):
+    return lambda show: (f"{show(first)}: {k} captures with this hostname merged into one device "
+                         f"(no conflicting identity or cabling)")
+
+
+def _note_split(made, k, why):
+    return lambda show: (f"{show(made[0])}: {k} captures with this hostname split into {len(made)} devices "
+                         f"({', '.join(map(show, made))}): {'; '.join(why)}")
+
+
+def _note_neighbour(made, pt, reps):
+    return lambda show: (f"{show(made[0])}: {pt} seen from {' and '.join(map(show, reps))} -> drawn as "
+                         f"{len(made)} devices ({', '.join(map(show, made))}); if a hub or unmanaged switch "
+                         f"joins them, merge them in the spec")
+
+
+def _note_ambiguous(name, cands):
+    return lambda show: (f"{show(name)}: a neighbour named like {', '.join(map(show, cands))} matches none "
+                         f"of those captures: drawn as a device of its own")
+
+
+def resolve_devices(records, keep_domain=False):
+    """Which device each capture and each neighbour entry is (records sorted, ADR 0008).
+
+    Captures sharing a hostname merge (CDP + config, CDP + LLDP, repeated pastes) unless they
+    contradict each other (`_contradiction`); a split gives Name, Name-2, ... in sorted capture
+    order. A neighbour nobody captured, seen on the same remote port by two captured devices,
+    becomes one device per reporter. Returns (names, resolve, notes): names[i] is the device of
+    records[i], resolve(i, entry) the device an entry of records[i] names, notes in build()'s
+    [kind, device, nid, port, text] form."""
+    notes = []
+    cname = {}
+
+    def nm_of(e):
+        if e["dev"] not in cname:
+            cname[e["dev"]] = clean_name(e["dev"], keep_domain)
+        return cname[e["dev"]]
+
+    taken = {r["host"].lower() for r in records} | {nm_of(e).lower() for r in records for e in r["entries"]}
+    for r in records:
+        r["cabling"] = _cabling(r, keep_domain)
+
+    # captured hosts: same-name captures, first fit in sorted order
+    groups = OrderedDict()
+    for i, r in enumerate(records):
+        groups.setdefault(r["host"].lower(), []).append(i)
+    names, clusters_of = {}, {}
+    for key, idx in groups.items():
+        clusters, reasons = [], []
+        for i in idx:
+            r, why = records[i], None
+            for c in clusters:
+                why = _contradiction(c, r)
+                if why is None:
+                    c["recs"].append(i)
+                    c["identity"] = {**r["identity"], **c["identity"]}
+                    for k_, (ln, nb) in r["cabling"].items():
+                        c["cabling"].setdefault(k_, (ln, set()))[1].update(nb)
+                    break
+            else:
+                if why:
+                    reasons.append(why)
+                base = records[idx[0]]["host"]
+                clusters.append(dict(name=_fresh(base, taken) if clusters else base, recs=[i],
+                                     identity=dict(r["identity"]),
+                                     cabling={k_: (ln, set(nb)) for k_, (ln, nb) in r["cabling"].items()}))
+        for c in clusters:
+            for i in c["recs"]:
+                names[i] = c["name"]
+        clusters_of[key] = clusters
+        if len(idx) > 1:
+            made = tuple(c["name"] for c in clusters)
+            notes.append(["duplicate-hostname", made[0], None, None,
+                          _note_merged(made[0], len(idx)) if len(made) == 1 else
+                          _note_split(made, len(idx), tuple(dict.fromkeys(reasons)))])
+
+    # uncaptured neighbours seen on one remote port from two captured devices: one per reporter
+    reporters, spelled, order = OrderedDict(), {}, OrderedDict()
+    for i, r in enumerate(records):
+        for e in r["entries"]:
+            nm = nm_of(e)
+            spelled.setdefault(nm.lower(), nm)
+            order.setdefault(nm.lower(), OrderedDict())[names[i]] = True
+            if nm.lower() in groups or not e.get("port") or MAC_RE.fullmatch(e["port"].strip()):
+                continue
+            pt = short_if(e["port"], r["huawei"])
+            reporters.setdefault((nm.lower(), if_key(pt)), OrderedDict()).setdefault(names[i], pt)
+    split = OrderedDict()               # name, lower case -> [(remote port as written, reporters)]
+    for (nm, _), reps in reporters.items():
+        if len(reps) > 1:
+            split.setdefault(nm, []).append((next(iter(reps.values())), tuple(reps)))
+    copies = {}
+    for nm, conflicts in split.items():
+        base = spelled[nm]
+        for k_, rep in enumerate(order[nm]):
+            copies[(nm, rep)] = base if k_ == 0 else _fresh(base, taken)
+        made = tuple(copies[(nm, rep)] for rep in order[nm])
+        for pt, reps in conflicts:
+            notes.append(["duplicate-hostname", base, None, pt, _note_neighbour(made, pt, reps)])
+
+    ambiguous = {}
+
+    def resolve(i, e):
+        nm = nm_of(e)
+        key = nm.lower()
+        if key not in clusters_of:
+            return copies.get((key, names[i]), nm)
+        cs = clusters_of[key]
+        if len(cs) == 1:
+            return cs[0]["name"]
+        me, hw = records[i]["host"].lower(), records[i]["huawei"]
+        want = (if_key(short_if(e["port"], hw)) if e.get("port") else None, if_key(short_if(e["local"], hw)))
+        exact, any_ = [], []
+        for c in cs:
+            back = [(if_key(short_if(x["local"], records[j]["huawei"])),
+                     if_key(short_if(x["port"], records[j]["huawei"])) if x.get("port") else None)
+                    for j in c["recs"] for x in records[j]["entries"] if nm_of(x).lower() == me]
+            if back:
+                any_.append(c["name"])
+            if want in back:
+                exact.append(c["name"])
+        pick = exact if len(exact) == 1 else any_
+        if len(pick) == 1:
+            return pick[0]
+        if key not in ambiguous:
+            ambiguous[key] = _fresh(cs[0]["name"], taken)
+            notes.append(["duplicate-hostname", ambiguous[key], None, None,
+                          _note_ambiguous(ambiguous[key], tuple(c["name"] for c in cs))])
+        return ambiguous[key]
+
+    return names, resolve, notes
 
 
 def read_csv(text):
@@ -456,7 +645,8 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     """A spec from (name, text) captures and optional CSV text.
 
     Returns (spec or None, summary, notes, rejected). Notes are (kind, device, port, text): kind
-    is one-sided, guessed-vendor, port-conflict, parallel or shared-segment; device is the node
+    is one-sided, guessed-vendor, port-conflict, parallel, shared-segment or duplicate-hostname;
+    device is the node
     id in the spec (None if the node was dropped); port is the short interface name or None.
     Rejections are (name, reason, hint). The spec is None when nothing was recognised.
     """
@@ -488,15 +678,16 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
             devs[name] = dict(platform="", caps="", ip=None, local=False, model=None, mrank=0, style=None)
         return lower[key]
 
-    for rec in records:
+    names, resolve, notes = resolve_devices(records, keep_domain)
+    for ri, rec in enumerate(records):
         huawei = rec["huawei"]
-        me = dev(rec["host"])
+        me = dev(names[ri])
         devs[me]["local"] = True
         devs[me]["style"] = rec["style"]
         if rec["config"] is not None:
             configs[me] = rec["config"]
         for e in rec["entries"]:
-            other = dev(clean_name(e["dev"], keep_domain))
+            other = dev(resolve(ri, e))
             d = devs[other]
             if e.get("platform") and len(e["platform"]) > len(d["platform"]):
                 d["platform"] = e["platform"]
@@ -507,7 +698,7 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
                 d["model"], d["mrank"] = e["model"], e["rank"]
             d.setdefault("truncated", e.get("truncated", False))
             port = e.get("port")
-            if port and re.fullmatch(r"(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", port.strip(), re.I):
+            if port and MAC_RE.fullmatch(port.strip()):
                 port = None            # LLDP port id sent as a MAC: not an interface name
                 d["mac_port"] = True
             seen.append((me, short_if(e["local"], huawei), other, short_if(port, huawei) if port else None, e["src"]))
@@ -525,7 +716,6 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
         seen.append((dev(a), short_if(ai) if ai else None, dev(b), short_if(bi) if bi else None,
                      (row[4] if len(row) > 4 else "csv")))
 
-    notes = []
     # devices: vendor/type; config mgmt IP wins over neighbour-advertised IP
     for name, d in devs.items():
         d["vendor"], d["type"] = infer(d["platform"], d["caps"])
@@ -601,7 +791,7 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     for (d, p), others in pair_ports.items():
         if p and len(set(o.lower() for o in others)) > 1 and not devs.get(lower.get(d, d), {}).get("local"):
             notes.append(["port-conflict", lower.get(d, d), None, port_name[(d, p)],
-                          lambda show, dv=lower.get(d, d), p=p, others=tuple(others):
+                          lambda show, dv=lower.get(d, d), p=port_name[(d, p)], others=tuple(others):
                           f"conflict: {show(dv)} port {p} has several neighbours {sorted(set(map(show, others)))} "
                           f"(hub, unmanaged switch or stale entry?)"])
 
