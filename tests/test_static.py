@@ -131,3 +131,64 @@ def test_api_js_is_a_static_file_not_an_api_route():
     with running() as srv:
         r = request(srv, "GET", "/api.js")
     assert r.status == 200 and r.header("Content-Type") == sec.CONTENT_TYPES[".js"]
+
+
+# ---------------------------------------------------------------- N-12: labels and contrast
+def test_every_control_has_a_label():
+    """Every form control has a <label for> or aria-labelledby; every button has text."""
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    page = Tags()
+    page.feed(html)
+    labelled = {a.get("for") for t, a in page.tags if t == "label"}
+    for tag, attrs in page.tags:
+        if tag in ("input", "select", "textarea"):
+            assert attrs.get("id") in labelled or attrs.get("aria-labelledby"), f"<{tag} id={attrs.get('id')}>"
+    for m in re.finditer(r"<button[^>]*>(.*?)</button>", html, re.S):
+        assert re.sub(r"<[^>]+>", "", m.group(1)).strip(), m.group(0)
+
+
+def _themes():
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    light = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6});", css.split("@media (prefers-color-scheme: dark)")[0]))
+    dark_block = re.search(r"@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{(.*?)\}", css, re.S).group(1)
+    dark = {**light, **dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6});", dark_block))}
+    return {"light": light, "dark": dark}
+
+
+def _luminance(hex_colour):
+    rgb = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast(a, b):
+    la, lb = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+TEXT_PAIRS = [("--fg", "--bg"), ("--fg", "--panel"), ("--muted", "--bg"), ("--muted", "--panel"),
+              ("--error", "--bg"), ("--error", "--panel"), ("--accent", "--bg"), ("--btn-fg", "--btn-bg"),
+              ("--btn2-fg", "--btn2-bg"), ("--note-fg", "--note-bg"), ("--gutter-fg", "--panel")]
+UI_PAIRS = [("--border", "--bg"), ("--border", "--panel"), ("--focus", "--bg"), ("--focus", "--panel"),
+            ("--focus", "--note-bg"), ("--btn-bg", "--bg")]
+
+
+def test_contrast_formula():
+    assert round(contrast("#000000", "#ffffff"), 1) == 21.0
+    assert round(contrast("#767676", "#ffffff"), 2) == 4.54
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_theme_contrast_meets_wcag_aa(theme):
+    colours = _themes()[theme]
+    low = [(f, b, round(contrast(colours[f], colours[b]), 2)) for f, b in TEXT_PAIRS
+           if contrast(colours[f], colours[b]) < 4.5]
+    low += [(f, b, round(contrast(colours[f], colours[b]), 2)) for f, b in UI_PAIRS
+            if contrast(colours[f], colours[b]) < 3]
+    assert not low, low
+
+
+def test_reduced_motion_is_respected():
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    assert ":focus-visible" in css
