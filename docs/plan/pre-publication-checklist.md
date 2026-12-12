@@ -82,10 +82,8 @@ the commits.
 - [x] Optional: protect `main` (pull requests only, CI required).
   - 2026-12-12: ruleset `main` active: a pull request with 0 approvals, required checks Linux
     3.10/3.14 and Windows 3.10/3.14, no force push, no deletion.
-  - To fix: the required checks were saved as one entry, the four names joined by commas. No
-    job reports that name, so the check never passes. Enter them as four separate checks:
-    `Linux / Python 3.10`, `Linux / Python 3.14`, `Windows / Python 3.10`,
-    `Windows / Python 3.14`.
+  - The four checks must be four separate entries; a single comma-joined name matches no job
+    and blocks every pull request (fixed 2026-12-12).
 
 ## 7. Go public
 
