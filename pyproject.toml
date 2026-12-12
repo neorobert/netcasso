@@ -10,7 +10,7 @@ description = "Draw and animate network diagrams from a YAML spec, locally in th
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-authors = [{ name = "Neo Robert" }]
+authors = [{ name = "Robert Djondene" }]
 requires-python = ">=3.10"
 # Floors are the versions the min-versions CI job installs and tests (requirements-min.txt).
 dependencies = [

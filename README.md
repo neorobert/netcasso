@@ -14,6 +14,8 @@ to 127.0.0.1, no telemetry.
 engine works today as Python scripts; the app does not exist yet. The plan and its decisions live
 in [`docs/plan/`](docs/plan/), the architecture decisions in [`docs/adr/`](docs/adr/).
 
+Created and maintained by Robert Djondene (@neorobert).
+
 ## Install
 
 Not yet. From v0.1 the install will be one command:

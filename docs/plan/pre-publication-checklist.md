@@ -1,7 +1,7 @@
 # Pre-publication checklist
 
-Status: **completed 2026-12-12**. The repository is public; the CI follow-up (section 7)
-is the `post-public` pull request.
+Status: **completed 2026-12-12**, except two boxes left open in sections 5 and 6. The
+repository is public; the CI follow-up (section 7) is the `post-public` pull request.
 
 Run this before the repository goes public (the last step of Phase 5). You run it and you flip
 the switch; nothing here is automated. Every scan covers **all history on all refs**, not only
@@ -66,8 +66,9 @@ the commits.
   handle.
 - [x] **Code of conduct contact.** Replace `[CONDUCT CONTACT: …]` in `CODE_OF_CONDUCT.md` with
   an address that receives mail. The noreply address doesn't.
-- [x] **Branches.** Run `git ls-remote origin`: only branches you mean to publish. Delete any
+- [ ] **Branches.** Run `git ls-remote origin`: only branches you mean to publish. Delete any
   stale remote branch first.
+  - 2026-12-12: `m3-determinism` is still on origin, already merged into `main`.
 - [x] **Open issues and pull requests.** Check that none quotes real data.
 
 ## 6. Repository settings (GitHub web UI)
@@ -78,7 +79,8 @@ the commits.
   - `.github/dependabot.yml` is in the repo since m2: pip and GitHub Actions, weekly, one grouped
     pull request per ecosystem, `requirements-min.txt` excluded (the floors are pinned on
     purpose). For actions it updates both the SHA and the version comment.
-- [x] Optional: protect `main` (pull requests only, CI required).
+- [ ] Optional: protect `main` (pull requests only, CI required).
+  - 2026-12-12: no ruleset and no branch protection on `main` yet.
 
 ## 7. Go public
 
