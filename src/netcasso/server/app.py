@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import yaml
 
-from .. import api
+from .. import api, resources
 from . import security as sec
 
 IMPORT_OPTIONS = {"anonymize": bool, "keep_domain": bool, "endpoints": bool, "title": str}
@@ -65,7 +65,7 @@ def _spec_error(e: api.NetcassoError):
 
 
 # ---------------------------------------------------------------- routes
-def route_import(body):
+def route_import(body, srv=None):
     """{captures: [{name, text}], csv?, options?} -> {yaml?, notes, rejected, summary}"""
     _keys(body, {"captures", "csv", "options"}, "body")
     slots = body.get("captures", [])
@@ -102,37 +102,65 @@ def route_import(body):
     return out
 
 
-def route_preview(body):
-    """{seq, yaml} -> {seq, ok, svg?, errors, warnings, can_animate}. An invalid spec is a
-    normal answer (ok: false), not an HTTP error: the page keeps the last good preview."""
+# The renderer's layout warnings name labels ("label overlap: R1 / SW1"): the page gets a count
+# per kind instead, so no warning repeats the spec (O-P4-6).
+RENDER_WARNINGS = {"label overlap": "labels overlap in {n} place(s)",
+                   "label over icon": "a label covers an icon in {n} place(s)"}
+
+
+def _render_warnings(warnings):
+    counts = {}
+    for w in warnings:
+        kind = w.split(":", 1)[0]
+        kind = kind if kind in RENDER_WARNINGS else None
+        counts[kind] = counts.get(kind, 0) + 1
+    out = [RENDER_WARNINGS[k].format(n=n) for k, n in counts.items() if k]
+    if None in counts:
+        out.append(f"the renderer reported {counts[None]} other warning(s)")
+    return [{"message": m, "path": None, "line": None} for m in out]
+
+
+def _stem(spec):
+    return sec.slug((spec.get("meta") or {}).get("title") if isinstance(spec.get("meta"), dict) else None)
+
+
+def route_preview(body, srv=None):
+    """{seq, yaml} -> {seq, ok, svg?, errors, warnings, can_animate, stem, ms}. An invalid spec
+    is a normal answer (ok: false), not an HTTP error: the page keeps the last good preview.
+    Errors and warnings are {message, path, line}. `ms` is the server's time for this preview
+    (the page turns live preview off above about 2 s); `stem` names downloads."""
     _keys(body, {"seq", "yaml"}, "body")
     seq = body.get("seq")
     if type(seq) is not int or not 0 <= seq < 2 ** 53:
         raise BadRequest("seq must be a non-negative integer")
     text = _text(body.get("yaml"), "yaml", size_name="the YAML")
-    out = {"seq": seq, "ok": False, "errors": [], "warnings": [], "can_animate": False}
-    try:
-        spec = api.load_spec(text)
-        v = api.validate(spec)
-        out["warnings"] = [w.message for w in v.warnings]
-        if not v.ok:
-            out["errors"] = _issues(v.errors)
-            return out
-        r = api.render_svg(spec)
-    except api.NetcassoError as e:
-        out["errors"] = _spec_error(e)
-        return out
-    out.update(ok=True, svg=r.svg, can_animate=api.can_animate(spec))
-    out["warnings"] += list(r.warnings)
+    t0 = time.perf_counter()
+    out = {"seq": seq, "ok": False, "errors": [], "warnings": [], "can_animate": False,
+           "stem": "diagram"}
+    spec, v = api.check_text(text)
+    out["warnings"] = _issues(v.warnings)
+    if spec is not None:
+        out["stem"] = _stem(spec)
+    if v.ok:
+        try:
+            r = api.render_svg(spec)
+        except api.NetcassoError as e:
+            out["errors"] = _spec_error(e)
+        else:
+            out.update(ok=True, svg=r.svg, can_animate=api.can_animate(spec))
+            out["warnings"] += _render_warnings(r.warnings)
+    else:
+        out["errors"] = _issues(v.errors)
+    out["ms"] = round((time.perf_counter() - t0) * 1000)
     return out
 
 
-FORMATS = {"svg": ".svg"}
-LATER = {"anim", "drawio", "raster-svg"}          # m8 (anim, drawio) and m9 (raster-svg)
+FORMATS = {"svg": ".svg", "anim": ".anim.svg", "drawio": ".drawio"}
+LATER = {"raster-svg"}                            # m9
 
 
-def route_render(body):
-    """{yaml, format} -> {content, filename}. m4 renders svg only."""
+def route_render(body, srv=None):
+    """{yaml, format: svg|anim|drawio} -> {content, filename}."""
     _keys(body, {"yaml", "format"}, "body")
     fmt = body.get("format")
     if fmt in LATER:
@@ -142,15 +170,44 @@ def route_render(body):
     text = _text(body.get("yaml"), "yaml", size_name="the YAML")
     try:
         spec = api.load_spec(text)
-        content = api.render_svg(spec).svg
+        if fmt == "anim" and api.validate(spec).ok and not api.can_animate(spec):
+            raise BadRequest("nothing to animate: the spec has no flows and no scene changes")
+        if fmt == "svg":
+            content = api.render_svg(spec).svg
+        elif fmt == "anim":
+            content = api.render_anim(spec).svg
+        else:
+            content = api.render_drawio(spec).xml
     except api.NetcassoError as e:
-        raise BadRequest(f"cannot render: {_spec_error(e)[0]['message']}") from None
-    title = (spec.get("meta") or {}).get("title")
-    return {"content": content, "filename": sec.slug(title) + FORMATS[fmt]}
+        issues = getattr(e, "issues", ())
+        raise BadRequest(f"cannot render: {issues[0] if issues else e}") from None
+    return {"content": content, "filename": _stem(spec) + FORMATS[fmt]}
+
+
+def route_examples(body, srv):
+    """{} -> {examples: [{id, title}]}; {id} -> {id, yaml}. `srv.examples` is the table built at
+    start: an id is a key in it, never part of a path."""
+    _keys(body, {"id"}, "body")
+    examples = srv.examples
+    if "id" not in body:
+        return {"examples": [{"id": k, "title": t} for k, (t, _) in examples.items()]}
+    ex = body["id"]
+    if not isinstance(ex, str) or ex not in examples:
+        raise BadRequest("unknown example")
+    return {"id": ex, "yaml": examples[ex][1]}
+
+
+def load_examples() -> dict:
+    """{id: (title, text)} for the gallery, read once at start."""
+    table = {}
+    for ex, text in resources.examples().items():
+        title = (api.load_spec(text).get("meta") or {}).get("title") or ex
+        table[ex] = (str(title), text)
+    return table
 
 
 ROUTES = {"/api/import": ("import", route_import), "/api/preview": ("preview", route_preview),
-          "/api/render": ("render", route_render)}
+          "/api/render": ("render", route_render), "/api/examples": ("examples", route_examples)}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -268,7 +325,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(400, "body is not JSON")
         try:
             with srv.lock:                         # the engine is not thread-safe (E2, E3)
-                result = route(body)
+                result = route(body, srv)
         except BadRequest as e:
             return self._error(e.status, e.message)
         except Exception:
@@ -303,5 +360,6 @@ def make_server(port: int = 0, *, token: str | None = None, log=None) -> Server:
     srv.log = log or (lambda line: None)
     srv.lock = threading.Lock()
     srv.static = sec.load_static()
+    srv.examples = load_examples()
     srv.url = f"http://127.0.0.1:{srv.port}/#k={srv.token}"
     return srv

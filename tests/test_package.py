@@ -122,3 +122,21 @@ def test_every_write_sets_newline():
                     if isinstance(m, str) and set(m) & set("wax") and "b" not in m and "newline" not in kw:
                         bad.append(f"{p.relative_to(REPO)}:{node.lineno}")
     assert not bad, bad
+
+
+# ---------------------------------------------------------------- N-07 bench tools (m5)
+def test_synthetic_spec_is_valid_generic_and_deterministic():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    import synthetic
+    from netcasso import api
+    text = synthetic.text(4, 100)
+    assert text == synthetic.text(4, 100)
+    spec, v = api.check_text(text)
+    assert v.ok, [str(e) for e in v.errors]
+    assert len(spec["nodes"]) == 100 and sum(n["tier"] == "spine" for n in spec["nodes"]) == 4
+    assert api.can_animate(spec)
+    for n in spec["nodes"]:
+        if "sublabel" in n:
+            assert n["sublabel"].startswith(("192.0.2.", "198.51.100.", "203.0.113."))

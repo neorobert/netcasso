@@ -7,15 +7,18 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 ## Current state
 - The repository is public (2026-12-12): CI runs Linux, Windows and macOS on every push and
   pull request.
-- Phases 1–5 and m1–m4 are done (m3 follow-ups PR #6, m4 walking skeleton PR #7). Next are
-  m5–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
+- Phases 1–5 and m1–m4 are done (m3 follow-ups PR #6, m4 walking skeleton PR #7). m5 (editor,
+  live preview, gallery, downloads) is on branch `m5-editor`. Next are m6–m10 as ordered in
+  `docs/plan/phase-4-roadmap.md`.
 - The engine is the `netcasso` package in `src/netcasso/`: `engine/` (render_svg,
-  render_anim_svg, render_drawio, validate, iconlib, import_neighbors), `api.py` (the public
+  render_anim_svg, render_drawio, validate, yamlpos, iconlib, import_neighbors), `api.py` (the public
   functions and result dataclasses, re-exported lazily by `netcasso`), `cli.py` (`main()`, the
   `netcasso` command, and the old `*_main()`s: the only place with argparse, `print` and exit
   codes), `server/` (`security.py` checks and slug, `app.py` routes, `static/` the page),
   `resources.py` (the only module that knows where data lives) and `data/` (`schema/`, `icons/`,
   `examples/` with the demo captures in `examples/import/`).
+- Validation messages name a path and a line (`links/0 (line 19): 'kind' is required`) and never
+  quote a value from the spec, not even an id (O-P4-6). Keep it so for every new check.
 - Library functions never print or exit. An `if __name__ == '__main__':` block may delegate to
   `cli.py`.
 - No `.layout.json` is written; `--no-cache` is an accepted no-op. Every text write passes
@@ -28,8 +31,8 @@ Claude skill into an open-source web app that runs locally in the browser. The p
   files only from the allowlist, one lock around engine calls, fixed error text, and one log
   line per request (method, path without query, status, ms). A test covers each check; keep it
   that way when adding a route.
-- Repo `tools/`: check_clean, check_data, check_wheel, smoke_app, the icon generators and
-  build_release.
+- Repo `tools/`: check_clean, check_data, check_wheel, smoke_app, bench and synthetic (N-07),
+  the icon generators and build_release.
 - `netcasso` starts the app; `netcasso import|validate|render` are the CLI. The skill's commands
   still run as files (`python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`) or as
   `python -m netcasso.engine.render_svg ...`, and print the same as the subcommands (tested).
@@ -88,6 +91,8 @@ bash tools/ci_install_check.sh python3      # wheel: build, check, venv and pipx
 netcasso --no-browser                       # the app; prints http://127.0.0.1:PORT/#k=TOKEN
 netcasso render spec.yaml --format svg|anim|drawio [-o out]
 python tools/check_data.py                  # data hygiene (N-10); --history for all commits
+python tools/bench.py                       # N-07 timings, report-only
+NETCASSO_BROWSER_TESTS=1 python -m pytest -q tests/test_editor_browser.py   # Firefox + geckodriver
 ```
 
 ## Tests
