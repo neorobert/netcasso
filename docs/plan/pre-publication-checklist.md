@@ -1,8 +1,7 @@
 # Pre-publication checklist
 
-Status: **completed 2026-12-12**, except the ruleset on `main` (section 6), which GitHub does
-not show yet. The repository is public; the CI follow-up (section 7) is the `post-public` pull
-request.
+Status: **completed 2026-12-12**. The repository is public; the CI follow-up (section 7) is the
+`post-public` pull request.
 
 Run this before the repository goes public (the last step of Phase 5). You run it and you flip
 the switch; nothing here is automated. Every scan covers **all history on all refs**, not only
@@ -80,10 +79,13 @@ the commits.
   - `.github/dependabot.yml` is in the repo since m2: pip and GitHub Actions, weekly, one grouped
     pull request per ecosystem, `requirements-min.txt` excluded (the floors are pinned on
     purpose). For actions it updates both the SHA and the version comment.
-- [ ] Optional: protect `main` (pull requests only, CI required).
-  - Intended: a pull request with 0 approvals, required checks Linux 3.10/3.14 and Windows
-    3.10/3.14, no force push, no deletion.
-  - 2026-12-12: the API still lists no ruleset and no branch rule on `main`.
+- [x] Optional: protect `main` (pull requests only, CI required).
+  - 2026-12-12: ruleset `main` active: a pull request with 0 approvals, required checks Linux
+    3.10/3.14 and Windows 3.10/3.14, no force push, no deletion.
+  - To fix: the required checks were saved as one entry, the four names joined by commas. No
+    job reports that name, so the check never passes. Enter them as four separate checks:
+    `Linux / Python 3.10`, `Linux / Python 3.14`, `Windows / Python 3.10`,
+    `Windows / Python 3.14`.
 
 ## 7. Go public
 
