@@ -400,6 +400,23 @@ def test_lab_duplicate_names_fixture():
     assert types["Switch"][1] != types["RouterA"][1]          # not in the routers' row
 
 
+
+LAB2 = REPO / "tests" / "fixtures" / "captures" / "cisco" / "lab-two-switches"
+
+
+def test_lab_two_switches_fixture():
+    """Packet Tracer lab, only the switches captured (brief CDP): Router (a 2901, platform
+    "C2900", capability R) on Switch0 Fa0/1 with subinterfaces, Switch0 Fa0/2 to Switch1 Fa0/1.
+    Both switches are called "Switch". The Router is a router, not an L3 switch."""
+    caps = [Capture(p.name, p.read_text(encoding="utf-8")) for p in sorted(LAB2.glob("*.txt"))]
+    r = every_order(caps)
+    assert labels(r) == ["Router", "Switch", "Switch-2"]
+    assert len(r.spec["links"]) == 2                          # Gi0/0.10 and .20 fold into Gi0/0
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 1
+    types = {n["label"]: n["type"] for n in r.spec["nodes"]}
+    assert types == {"Router": "router", "Switch": "switch-l2", "Switch-2": "switch-l2"}
+
 @pytest.mark.parametrize("platform,caps,want", [
     ("cisco 2960", "Switch", "switch-l2"), ("cisco 3560", "Switch Router", "switch-l3"),
     ("cisco 2911", "Router", "router"), ("cisco 1941", "Router", "router"),
