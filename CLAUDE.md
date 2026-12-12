@@ -5,9 +5,10 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 `docs/plan/`: read the latest approved phase doc before starting any work.
 
 ## Current state
-- Phases 1–5 and m1–m3 are done (with the m3 follow-ups, PR #6). m4 (walking skeleton,
-  migration step 7) is on branch `m4-skeleton`. Next are m5–m10 as ordered in
-  `docs/plan/phase-4-roadmap.md`.
+- The repository is public (2026-12-12): CI runs Linux, Windows and macOS on every push and
+  pull request.
+- Phases 1–5 and m1–m4 are done (m3 follow-ups PR #6, m4 walking skeleton PR #7). Next are
+  m5–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
 - The engine is the `netcasso` package in `src/netcasso/`: `engine/` (render_svg,
   render_anim_svg, render_drawio, validate, iconlib, import_neighbors), `api.py` (the public
   functions and result dataclasses, re-exported lazily by `netcasso`), `cli.py` (`main()`, the

@@ -1,12 +1,8 @@
 name: CI
 
-# CI-minutes rule while the repository is private (Phase 4, P5). macOS minutes cost the most.
-#   - Linux: every push, pull request, scheduled and manual run.
-#   - Windows: pull requests to main and manual dispatch.
-#   - macOS: the weekly schedule, v* tags and manual dispatch only. Not on pull requests.
-# TODO(public): when the repository goes public, restore macOS (and Windows) on pull requests
-# and pushes: remove the `if:` on the windows and macos jobs and the event switch in the
-# install job's matrix (last step of docs/plan/pre-publication-checklist.md).
+# The repository is public (2026-12-12), so the private CI-minutes rule is gone: Linux, Windows
+# and macOS run on every push, pull request to main, weekly schedule and manual run, and so does
+# the install job on all three OSes (last step of docs/plan/pre-publication-checklist.md).
 # Hash seed (N-08): each job runs the suite once under a random PYTHONHASHSEED, printed in the log
 # so a failure can be reproduced. tests/test_seeds.py (marker `seeds`) compares seed 0 with a
 # random one; it runs on Linux 3.10 (siphash24) and 3.14 (siphash13) only.
@@ -68,7 +64,6 @@ jobs:
 
   windows:
     name: Windows / Python ${{ matrix.python }}
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
@@ -104,13 +99,8 @@ jobs:
       - name: Validate examples
         run: python skill/netcasso/scripts/validate.py src/netcasso/data/examples/*.yaml src/netcasso/data/examples/import/*.yaml
 
-  # Weekly, v* tags and manual runs only while private (CI-minutes rule above).
   macos:
     name: macOS / Python ${{ matrix.python }}
-    if: >-
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     runs-on: macos-26
     timeout-minutes: 20
     strategy:
@@ -183,8 +173,6 @@ jobs:
           PYTHONHASHSEED=$seed python -m pytest -q -rxX -m "not seeds"
 
   # N-05 (first form), N-11 on the artefact. OS list per event (CI-minutes rule above):
-  # Linux always; Windows on pull requests and manual runs; macOS on the schedule, v* tags and
-  # manual runs.
   install:
     name: Install from wheel / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -192,13 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: >-
-          ${{ fromJSON(
-            github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest", "macos-26"]' ||
-            github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' ||
-            (github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')) && '["ubuntu-latest", "macos-26"]' ||
-            '["ubuntu-latest"]'
-          ) }}
+        os: [ubuntu-latest, windows-latest, macos-26]
     defaults:
       run:
         shell: bash
