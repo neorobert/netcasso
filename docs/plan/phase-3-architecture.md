@@ -611,6 +611,14 @@ third runtime dependency, its round-trip output differs from the input in small 
   `CaptureImportError`, and a fifth note kind, `shared-segment`, exists. A `Note`'s `device`
   is the node id in the spec. Anonymized, ids come from the labels, note texts show labels,
   and a rejected capture is named "capture N" instead of its name.
+- Duplicate hostnames (branch `fix-duplicate-hostnames`): a sixth note kind,
+  `duplicate-hostname`. Captures sharing a hostname merge (CDP + config, CDP + LLDP, repeated
+  pastes) and split only on a contradiction: the same identity field (management address,
+  serial, local LLDP chassis ID) with different values, or one local interface reporting
+  disjoint neighbours. Splits are named `Name`, `Name-2`, ... in sorted capture order. An
+  uncaptured neighbour seen on the same remote port by two captured devices becomes one device
+  per reporter; the note names a hub as the alternative. CSV rows never split. Note texts give
+  the reason, never a value from the capture, and show ports as written (`Fa0/1`).
 - The detection works on the parser results, not the text, so the importer never logs or echoes
   the content.
 

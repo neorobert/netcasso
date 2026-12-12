@@ -120,7 +120,7 @@ The mistakes that cost the most validation rounds:
   `references/spec.md` instead of guessing.
 - No icon for a device type → use the nearest type, or `generic` (a neutral device tile). Never
   invent icon files.
-- Importer notes (one-sided links, shared segments, guessed vendors) need the user's
+- Importer notes (one-sided links, shared segments, guessed vendors, duplicate hostnames) need the user's
   confirmation: pass them on.
 </failure_modes>
 

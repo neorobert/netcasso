@@ -39,6 +39,8 @@ anything shared outside the company),
 ## What it infers (review it)
 - **Type and vendor** from the platform string and capabilities (CDP R/S/I, LLDP B/R/W/T),
   the CLI style of the capture, then hostname words (spine, core, acc, fw, rtr...).
+  A platform that names a router family (ISR, C2900, C8300...) wins over capabilities, so
+  an ISR advertising Router Switch stays a router; a Catalyst is L2 or L3 by capabilities.
 - **Tiers:** edge (routers/firewalls/border), core (L3, spine, agg), access (L2, leaf),
   endpoints (APs, phones, servers). Devices without a capture that hang directly below a
   captured access device (switches, APs, phones) move to a `downstream` row right under it,
@@ -48,7 +50,13 @@ anything shared outside the company),
 - **Radios:** an LLDP bridge with no platform that sends a MAC as its port id is drawn as a
   tower (usually a microwave/radio site); a name with TO/LINK/PTP/MW is drawn as a radio link.
 - **Shared segments:** several neighbours on one local port are drawn behind one segment node.
-- **Notes printed** for one-sided entries (a device that did not report the link back) and for
+- **Duplicate hostnames:** captures with the same hostname are one device unless they
+  contradict each other (different management address, serial or chassis ID, or one local port
+  with different neighbours); then they become `Name`, `Name-2`. A neighbour nobody captured
+  that two captured devices see on the same remote port (two lab switches both called
+  "Switch") becomes two devices.
+- **Notes printed** for one-sided entries (a device that did not report the link back), for
+  duplicate hostnames (merged or split, and why; a split neighbour may really be a hub) and for
   a port with several neighbours (hub, unmanaged switch, stale entry). Mention them to the user.
 
 After import, the spec is normal: add groups (sites, HA), flows or scenes, then render.

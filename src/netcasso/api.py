@@ -214,7 +214,7 @@ class Capture:
 class Note:
     """Something in an import to review (R-06).
 
-    kind: one-sided, guessed-vendor, port-conflict, parallel or shared-segment.
+    kind: one-sided, guessed-vendor, port-conflict, parallel, shared-segment or duplicate-hostname.
     device: the node id in the spec (None if the node isn't in it); port: the short interface
     name, or None.
     """

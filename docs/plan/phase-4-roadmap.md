@@ -510,6 +510,9 @@ clear rejections. Bad input never takes the server down.
   that explains how to anonymize and contribute a capture (R-25). Junos and VRP are labelled
   "experimental" (R-28).
 - Running-config in the same capture passes through (R-21: the importer already supports it).
+- Optional per-slot "device name" override: the name typed there replaces the hostname read
+  from the capture (two lab boxes both called "Switch", a capture without a prompt). Added
+  after the duplicate-hostname fix (branch `fix-duplicate-hostnames`).
 - **N-13:**
   - 2 MB per file and 25 MB per request, checked in the browser first, then on the server;
   - the `compose()` pre-pass refuses more than 100 aliases or nesting deeper than 50;
@@ -538,7 +541,7 @@ clear rejections. Bad input never takes the server down.
    running.
 5. The canary test is green on three OSes.
 6. A port-conflict note shows the port as the capture names it (`Gi0/1`), not the internal key
-   (`1g0/1`). Today the text uses the key (found in m3).
+   (`1g0/1`). Fixed in the engine on branch `fix-duplicate-hostnames`; m6 checks it in the UI.
 
 **Main risk.** Anonymize (R-04) leaks through a field nobody looked at (descriptions, the
 platform string in notes). Mitigation: the grep in step 3 runs over every output format, not
