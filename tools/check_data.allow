@@ -7,3 +7,4 @@ src/netcasso/data/examples/import/* mac     SEP00AABBCCDDEE   # synthetic phone 
 skill/netcasso/examples/import/*    mac     SEP00AABBCCDDEE   # same fixture at its pre-m1 path (check_data --history)
 tests/golden/import-campus-cdp/*    mac     SEP00AABBCCDDEE   # rendered from that fixture
 tests/golden/*                      domain  www.w3.org        # SVG and XLink namespace URI in every rendered SVG, not a host
+CODE_OF_CONDUCT.md                  email   contact@ndjabatechnologies.com   # the maintainer's code of conduct contact, set on purpose before going public
