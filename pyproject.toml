@@ -23,6 +23,9 @@ classifiers = [
     "Topic :: System :: Networking",
 ]
 
+[project.scripts]
+netcasso = "netcasso.cli:main"
+
 [project.urls]
 Source = "https://github.com/neorobert/netcasso"
 
@@ -33,4 +36,4 @@ version = { attr = "netcasso.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-netcasso = ["data/**/*"]
+netcasso = ["data/**/*", "server/static/*"]

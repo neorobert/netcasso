@@ -10,7 +10,8 @@ Checks, in order:
      messages, scene flows and change targets
   4. flow paths: consecutive nodes must share a link
   5. HA groups: at least two members
-  6. icons: explicit icons exist in the manifest; warn when a type has no fallback in default_sets
+  6. icons: an explicit icon is a manifest id, never a file path; warn when a type has no
+     fallback in default_sets
 Exit code 0 = valid (warnings allowed), 1 = errors.
 """
 import datetime
@@ -162,8 +163,11 @@ def check(spec):
     neutral = {}  # vendor -> nodes drawn with a neutral icon (their labels get the vendor tag)
     for n in nodes.values():
         if "icon" in n:
-            if n["icon"] not in icon_ids:
-                errors.append(f"node {n['id']}: icon '{n['icon']}' not in manifest")
+            if iconlib.looks_like_path(n["icon"]):   # the message never repeats the value
+                errors.append(f"node {n['id']}: icon must be an icon id such as 'netcasso/router', "
+                              f"not a file path")
+            elif n["icon"] not in icon_ids:
+                errors.append(f"node {n['id']}: icon is not a known icon id")
             continue
         vendor = iconlib.node_vendor(n) or (str(n.get("vendor", "")).strip().lower() or None)
         entry = iconlib.resolve(n, spec)

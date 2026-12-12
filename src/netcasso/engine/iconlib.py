@@ -44,6 +44,14 @@ def icon_text(file):
     return _BUNDLES[folder][name]
 
 
+def looks_like_path(icon):
+    """True for an `icon:` value written as a file path: `..`, an absolute, home or drive
+    path, or a backslash. Icons are manifest ids ("set/name") and are never looked up on disk."""
+    icon = str(icon)
+    return (".." in icon or "\\" in icon or icon.startswith(("/", "~"))
+            or re.match(r"[A-Za-z]:", icon) is not None)
+
+
 def node_vendor(node):
     """Vendor of a node: explicit `vendor`, else a hint word in its model or label."""
     v = str(node.get("vendor", "")).strip().lower()
@@ -81,8 +89,9 @@ def resolve(node, spec):
     Order: explicit `icon` > manifest `preferred` (one icon for a type everywhere, e.g. the
     Internet globe) > vendor / meta.icons sets > `neutral_defaults` (better neutral choices
     than the default sets offer) > default sets."""
-    if "icon" in node:
-        return BY_ID.get(node["icon"])
+    if "icon" in node:                   # a manifest id or nothing: never a path
+        icon = node["icon"]
+        return BY_ID.get(icon) if isinstance(icon, str) else None
     pref = MANIFEST.get("preferred", {}).get(node["type"])
     if isinstance(pref, dict):  # one choice per style: {"netcasso-mono": ..., "*": ...}
         pref = pref.get((spec.get("meta") or {}).get("icons"), pref.get("*"))

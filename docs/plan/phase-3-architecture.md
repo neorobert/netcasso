@@ -871,3 +871,15 @@ as labelled boxes by design (`LABELLED_BOX_TYPES`). No golden SVG contains "Carb
   platforms, and the query-string fallback (approval change 6) is not built unless a failure is
   reported. The printed URL remains the manual fallback. Chrome and Edge as the Windows default
   are untested. ADR 0013 supersedes the fallback part of ADR 0003.
+- 2026-12-04 (m4, as built): section 4 is built as written, with these additions.
+  - The stdlib handler's default request version is set to HTTP/1.0, so a malformed request
+    line still gets a status line and the security headers.
+  - `server_bind` skips the `getfqdn()` reverse lookup.
+  - `SO_REUSEADDR` is off on Windows.
+  - A repeated Host, Origin or token header is refused.
+  - `Cache-Control: no-store` is on every response, not only the API's.
+  - Errors are JSON (`{"error": ...}`) with fixed text, the stdlib error page included.
+  - `/api/render` takes `svg` only until m8.
+
+  Download names (5.4) also get a Windows device-name suffix, an 80-character cap and a
+  `diagram` fallback.

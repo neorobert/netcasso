@@ -5,14 +5,16 @@ Claude skill into an open-source web app that runs locally in the browser. The p
 `docs/plan/`: read the latest approved phase doc before starting any work.
 
 ## Current state
-- Phases 1–5, m1 and m2 are done. m3 (determinism and importer, migration steps 5–6) is on
-  branch `m3-determinism`. Next are m4–m10 as ordered in `docs/plan/phase-4-roadmap.md`.
+- Phases 1–5 and m1–m3 are done (with the m3 follow-ups, PR #6). m4 (walking skeleton,
+  migration step 7) is on branch `m4-skeleton`. Next are m5–m10 as ordered in
+  `docs/plan/phase-4-roadmap.md`.
 - The engine is the `netcasso` package in `src/netcasso/`: `engine/` (render_svg,
   render_anim_svg, render_drawio, validate, iconlib, import_neighbors), `api.py` (the public
-  functions and result dataclasses, re-exported lazily by `netcasso`), `cli.py` (the old
-  `main()`s: the only place with argparse, `print` and exit codes), `resources.py` (the only
-  module that knows where data lives) and `data/` (`schema/`, `icons/`, `examples/` with the demo
-  captures in `examples/import/`).
+  functions and result dataclasses, re-exported lazily by `netcasso`), `cli.py` (`main()`, the
+  `netcasso` command, and the old `*_main()`s: the only place with argparse, `print` and exit
+  codes), `server/` (`security.py` checks and slug, `app.py` routes, `static/` the page),
+  `resources.py` (the only module that knows where data lives) and `data/` (`schema/`, `icons/`,
+  `examples/` with the demo captures in `examples/import/`).
 - Library functions never print or exit. An `if __name__ == '__main__':` block may delegate to
   `cli.py`.
 - No `.layout.json` is written; `--no-cache` is an accepted no-op. Every text write passes
@@ -21,9 +23,15 @@ Claude skill into an open-source web app that runs locally in the browser. The p
   commands there are ~10-line shims that call `netcasso.cli`: the installed package first, else
   the repo's `src/` or a built skill's `lib/`. `export.py`, `check_drawio.py`, `add_icons.py`, `bundle_icons.py` and
   `convert_cisco_eps.py` stay skill scripts.
-- Repo `tools/`: check_clean, check_data, check_wheel, the icon generators and build_release.
-- Commands still run as files: `python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`,
-  or `python -m netcasso.engine.render_svg ...`. There is no `netcasso` command until step 7 (m4).
+- Server rules: bind 127.0.0.1 only, every request through `security.check_request`, static
+  files only from the allowlist, one lock around engine calls, fixed error text, and one log
+  line per request (method, path without query, status, ms). A test covers each check; keep it
+  that way when adding a route.
+- Repo `tools/`: check_clean, check_data, check_wheel, smoke_app, the icon generators and
+  build_release.
+- `netcasso` starts the app; `netcasso import|validate|render` are the CLI. The skill's commands
+  still run as files (`python skill/netcasso/scripts/render_svg.py spec.yaml -o out.svg`) or as
+  `python -m netcasso.engine.render_svg ...`, and print the same as the subcommands (tested).
 - Packaging follows the ten migration steps in `docs/plan/phase-3-architecture.md` (section 3.4).
   Do them in order, one step per commit, with the golden tests green after every commit.
 - `SKILL.md` describes how an AI model uses the engine. It stays in this repo, and the skill will
@@ -75,7 +83,9 @@ python -m pytest -q                         # golden tests
 python -m pytest -q --update-golden         # only when a change is intended and explained
 python skill/netcasso/scripts/validate.py src/netcasso/data/examples/*.yaml
 python tools/check_clean.py                 # licence and tree hygiene
-bash tools/ci_install_check.sh python3      # build, check, install and render the wheel
+bash tools/ci_install_check.sh python3      # wheel: build, check, venv and pipx install, app smoke
+netcasso --no-browser                       # the app; prints http://127.0.0.1:PORT/#k=TOKEN
+netcasso render spec.yaml --format svg|anim|drawio [-o out]
 python tools/check_data.py                  # data hygiene (N-10); --history for all commits
 ```
 
