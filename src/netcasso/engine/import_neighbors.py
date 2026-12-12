@@ -116,10 +116,16 @@ PLATFORM_RULES = [  # (regex on platform/system description, vendor, type or Non
     (r"\bair-|\bc91\d\d|\bcw91|aironet|catalyst 91", "cisco", "ap"),
     (r"ip phone|\bcp-\d|\bsep[0-9a-f]{6}", "cisco", "phone"),
     (r"\bn[3579]k|nexus|\bn77", "cisco", "switch-l3"),
-    # ISR G2 / 4000 model numbers only: "cisco 2960" is a Catalyst switch, not an ISR 2900
-    (r"\bisr|\basr|\bc8[0-9]{3}|\bc11\d\d|cisco\s?(?:19[24]1|29[0-5]1|39[24]5|4[34][2-6]1)\b|\bcsr|catalyst 8",
+    # A platform naming a router family wins over capabilities: ISRs often advertise "Router
+    # Switch IGMP". ISR G2 by model (CISCO1941, CISCO2911/K9, CISCO3945E) or software family
+    # (C1900, C2900, C3900, C3900e; not C2900XL, an old Catalyst), ISR 4000, ISR 1100, Catalyst 8000.
+    # Model numbers are listed, not ranged: "cisco 2960" is a Catalyst, not an ISR 2900.
+    (r"\bisr|\basr|\bcsr|catalyst 8|\bc8[0-9]{3}|\bc11\d\d|\bc[123]900e?(?![a-z\d])"
+     r"|cisco\s?(?:19(?:0[56]|[24]1)|29[0-5]1|39[24]5|4[2-4][2-6]1)(?!\d)",
      "cisco", "router"),
-    (r"\bws-c|\bc9[2-6]\d\d|catalyst|\bc[23]9\d\d|\bc1000|\bie-\d|cisco\s?(?:29[4-7]0|35[56]0|3[678]50)\b",
+    # Catalyst 2960/3560/3750/3850/9xxx and friends; l2 or l3 is decided by the capabilities.
+    (r"\bws-c|catalyst|\bcat[39]k|\bc9[2-6]\d\d|\bc1000|\bie-\d"
+     r"|(?:\bc|cisco\s?)(?:29[4-7]0|35[56]0|3[678]50)(?!\d)",
      "cisco", "switch"),
     (r"meraki|\bms\d{3}", "cisco", "switch"),
     (r"\bmr\d{2}", "cisco", "ap"),

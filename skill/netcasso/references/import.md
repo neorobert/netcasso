@@ -39,6 +39,8 @@ anything shared outside the company),
 ## What it infers (review it)
 - **Type and vendor** from the platform string and capabilities (CDP R/S/I, LLDP B/R/W/T),
   the CLI style of the capture, then hostname words (spine, core, acc, fw, rtr...).
+  A platform that names a router family (ISR, C2900, C8300...) wins over capabilities, so
+  an ISR advertising Router Switch stays a router; a Catalyst is L2 or L3 by capabilities.
 - **Tiers:** edge (routers/firewalls/border), core (L3, spine, agg), access (L2, leaf),
   endpoints (APs, phones, servers). Devices without a capture that hang directly below a
   captured access device (switches, APs, phones) move to a `downstream` row right under it,

@@ -407,3 +407,66 @@ def test_lab_duplicate_names_fixture():
 ])
 def test_catalyst_numbers_are_switches_isr_numbers_routers(platform, caps, want):
     assert import_neighbors.infer(platform, caps)[1] == want
+
+
+# ---------------------------------------------------------------- platform family beats capabilities
+# (CDP platform, software family as in the version / LLDP system description). ISRs advertise
+# "Router Switch IGMP" (LLDP "B, R"); the platform still makes them routers.
+ROUTERS = [
+    ("cisco CISCO1921/K9", "C1900"), ("cisco CISCO1941W-E/K9", "C1900"), ("cisco C1900", "C1900"),
+    ("cisco CISCO2901/K9", "C2900"), ("cisco CISCO2911/K9", "C2900"), ("cisco C2900", "C2900"),
+    ("cisco CISCO3925/K9", "C3900"), ("cisco CISCO3945E/K9", "C3900e"), ("cisco C3900", "C3900"),
+    ("cisco ISR4321/K9", "ISR"), ("cisco ISR4331/K9", "ISR"), ("cisco ISR4451-X/K9", "ISR"),
+    ("cisco C1111-8P", "ISR"), ("cisco C8200-1N-4T", "c8000be"), ("cisco C8300-1N1S-6T", "c8000be"),
+]
+SWITCHES = [
+    ("cisco WS-C2960X-48FPD-L", "C2960X"), ("cisco 2960", "C2960"), ("cisco WS-C3560CX-12PC-S", "C3560CX"),
+    ("cisco WS-C3750X-48P", "C3750E"), ("cisco WS-C3850-24P", "CAT3K_CAA"),
+    ("cisco C9200L-24P-4G", "CAT9K_LITE_IOSXE"), ("cisco C9300-48P", "CAT9K_IOSXE"),
+    ("cisco C9500-24Y4C", "CAT9K_IOSXE"),
+]
+
+
+def _cdp_entry(platform, family, caps):
+    soft = (f"Cisco IOS Software, {family} Software ({family}-UNIVERSALK9-M), Version 15.9(3)M"
+            if family.upper().startswith("C") else f"Cisco IOS XE Software, Version 17.09.04a, {family} Software")
+    text = ("SW1#show cdp neighbors detail\n-------------------------\nDevice ID: R1\nEntry address(es):\n"
+            f"  IP address: 192.0.2.1\nPlatform: {platform},  Capabilities: {caps}\n"
+            "Interface: GigabitEthernet1/0/1,  Port ID (outgoing port): GigabitEthernet0/0\n"
+            f"Holdtime : 150 sec\n\nVersion :\n{soft}\n\nadvertisement version: 2\n")
+    (e,) = import_neighbors.parse_cdp_detail(text)
+    return e
+
+
+def _lldp_entry(family, caps):
+    text = ("SW1#show lldp neighbors detail\n------------------------------------------------\n"
+            "Local Intf: Gi1/0/1\nChassis id: 0200.0000.0001\nPort id: Gi0/0\nSystem Name: R1\n\n"
+            f"System Description: \nCisco IOS Software, {family} Software ({family}-UNIVERSALK9-M), "
+            f"Version 15.9(3)M\n\nSystem Capabilities: B,R\nEnabled Capabilities: {caps}\n"
+            "Management Addresses:\n    IP: 192.0.2.1\n")
+    (e,) = import_neighbors.parse_lldp_detail(text)
+    return e
+
+
+@pytest.mark.parametrize("platform,family", ROUTERS)
+@pytest.mark.parametrize("form", ["cdp", "lldp"])
+def test_router_family_beats_capabilities(form, platform, family):
+    e = _cdp_entry(platform, family, "Router Switch IGMP") if form == "cdp" else _lldp_entry(family, "B,R")
+    assert import_neighbors.infer(e["platform"], e["caps"]) == ("cisco", "router")
+
+
+@pytest.mark.parametrize("platform,family", SWITCHES)
+@pytest.mark.parametrize("form", ["cdp", "lldp"])
+@pytest.mark.parametrize("routed", [False, True])
+def test_catalyst_is_a_switch_layer_by_capabilities(form, platform, family, routed):
+    if form == "cdp":
+        e = _cdp_entry(platform, family, "Router Switch IGMP" if routed else "Switch IGMP")
+    else:
+        e = _lldp_entry(family, "B,R" if routed else "B")
+    assert import_neighbors.infer(e["platform"], e["caps"]) == ("cisco", "switch-l3" if routed else "switch-l2")
+
+
+@pytest.mark.parametrize("platform,caps", [("TestOS", "Router Switch IGMP"), ("", "B,R"),
+                                           ("cisco", "Router Switch IGMP")])
+def test_router_and_switch_capabilities_without_known_platform_stay_l3(platform, caps):
+    assert import_neighbors.infer(platform, caps)[1] == "switch-l3"
