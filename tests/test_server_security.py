@@ -8,6 +8,7 @@ import time
 import pytest
 
 from netcasso.server import security as sec
+from netcasso.server import app
 from netcasso.server.app import make_server
 from server_helpers import api, request, running, send
 
@@ -183,6 +184,39 @@ def test_yaml_over_2_mb_is_413(srv):
     assert (r.status, r.json()) == (413, {"error": "the YAML is over 2 MB"})
 
 
+# ---------------------------------------------------------------- every API route
+VALID = {"/api/import": {"captures": [{"name": "slot 1", "text": "hostname SW1\n"}]},
+         "/api/preview": {"seq": 1, "yaml": "netcasso: 1\n"},
+         "/api/render": {"yaml": "netcasso: 1\nmeta: {title: x}\nnodes: [{id: R1, type: router, label: R1}]\n",
+                         "format": "svg"},
+         "/api/examples": {}}
+
+
+def test_every_route_is_listed_here():
+    assert set(VALID) == set(app.ROUTES)
+
+
+@pytest.mark.parametrize("route", sorted(VALID))
+def test_every_route_gets_every_check(srv, route):
+    own = f"http://127.0.0.1:{srv.port}"
+    body = VALID[route]
+    assert request(srv, "POST", route, body=body, origin=own).status == 401
+    assert request(srv, "POST", route, body=body, origin=own, token="wrong").status == 401
+    assert request(srv, "POST", route, body=body, origin="http://evil.example", token=srv.token).status == 403
+    assert request(srv, "POST", route, body=body, token=srv.token).status == 403
+    assert request(srv, "POST", route, body=body, origin=own, token=srv.token,
+                   host="evil.example").status == 421
+    assert request(srv, "GET", route, token=srv.token).status == 405
+    assert request(srv, "POST", route, origin=own, token=srv.token).status == 411
+    assert api(srv, route, b"not json").status == 400
+    assert api(srv, route, {**body, "unknown-key": 1}).status == 400
+    head = (f"POST {route} HTTP/1.1\r\nHost: 127.0.0.1:{srv.port}\r\nOrigin: {own}\r\n"
+            f"X-Netcasso-Token: {srv.token}\r\nContent-Length: {25 * 1024 * 1024 + 1}\r\n\r\n").encode()
+    assert send(srv, head, timeout=5).status == 413
+    r = api(srv, route, body)
+    assert r.status == 200 and r.header("Cache-Control") == "no-store"
+
+
 # ---------------------------------------------------------------- static allowlist (404)
 @pytest.mark.parametrize("path", [
     "/../pyproject.toml", "/%2e%2e/", "/%2e%2e/pyproject.toml", "/static/", "/static/index.html",
@@ -256,17 +290,20 @@ def test_log_has_one_line_per_request_and_no_secrets():
     with running() as s:
         request(s, "GET", "/?k=SECRET-QUERY")
         api(s, "/api/import", {"captures": [{"name": "SECRET-NAME", "text": "SECRET-BODY"}]})
+        api(s, "/api/preview", {"seq": 1, "yaml": "netcasso: SECRET-PREVIEW"})
+        api(s, "/api/render", {"yaml": "netcasso: SECRET-RENDER", "format": "drawio"})
+        api(s, "/api/examples", {"id": "SECRET-EXAMPLE"})
         api(s, "/api/import", b"SECRET-BADJSON")
         request(s, "POST", "/api/import", body=b"SECRET-NOTOKEN", origin=f"http://127.0.0.1:{s.port}")
         request(s, "FOO", "/x?k=SECRET-FOO")
         send(s, b"GET /\x01SECRET\x7f HTTP/7.0\r\n\r\n")
         lines = list(s.log_lines)
-    assert len(lines) == 6
+    assert len(lines) == 9
     for line in lines:
         assert re.fullmatch(r"[A-Z]+ \S+ \d{3} \d+ms", line), line
         assert "SECRET" not in line.replace("\\x01SECRET\\x7f", ""), line
     assert lines[0].startswith("GET / 200 ")
-    assert lines[4].startswith("FOO /x 501 ")
+    assert lines[7].startswith("FOO /x 501 ")
 
 
 def test_log_time_starts_at_the_request_not_at_the_connection():
@@ -292,6 +329,14 @@ def test_error_responses_never_quote_the_request(srv):
         api(srv, "/api/render", {"yaml": f"meta: [{marker}", "format": "svg"}),
         api(srv, "/api/render", {"yaml": "netcasso: 1", "format": marker}),
         api(srv, "/api/preview", {"seq": marker, "yaml": ""}),
+        api(srv, "/api/render", {"yaml": f"netcasso: 1\nmeta: {{title: {marker}}}\nnodes: {marker}\n",
+                                 "format": "anim"}),
+        api(srv, "/api/render", {"yaml": f"netcasso: 1\nmeta: {{title: x}}\nnodes: [{{id: {marker}, "
+                                         f"type: router, label: x}}]\n", "format": "anim"}),
+        api(srv, "/api/render", {"yaml": f"netcasso: 1\nmeta: {{title: x}}\nnodes: [{{id: {marker}, "
+                                         f"type: {marker}, label: x}}]\n", "format": "drawio"}),
+        api(srv, "/api/examples", {"id": marker}),
+        api(srv, "/api/examples", {"id": f"../{marker}"}),
     ]
     for r in responses:
         assert r.status == 400

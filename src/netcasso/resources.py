@@ -11,3 +11,12 @@ DATA = files("netcasso") / "data"
 ICON_DIR = DATA / "icons"
 SCHEMA = json.loads((DATA / "schema" / "topology.schema.json").read_text(encoding="utf-8"))
 MANIFEST = json.loads((ICON_DIR / "manifest.json").read_text(encoding="utf-8"))
+EXAMPLES_DIR = DATA / "examples"
+
+
+def examples() -> dict:
+    """{id: spec text} for the gallery examples (R-08): the top-level `examples/*.yaml`, keyed by
+    file stem and sorted. The import captures under `examples/import/` are not gallery entries."""
+    found = {f.name[:-5]: f.read_text(encoding="utf-8")
+             for f in EXAMPLES_DIR.iterdir() if f.is_file() and f.name.endswith(".yaml")}
+    return dict(sorted(found.items()))
