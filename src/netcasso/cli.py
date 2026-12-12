@@ -134,11 +134,17 @@ def validate_main(paths):
         return 1
     status = 0
     for p in paths:
-        spec = _read_spec(p)
-        if spec is None:
+        try:
+            text = Path(p).read_text(encoding="utf-8")
+        except OSError as e:
+            print(f"FAIL {p}: cannot read: {e}")
             status = 1
             continue
-        v = api.validate(spec)
+        spec, v = api.check_text(text)
+        if spec is None:                  # a YAML error: one issue, with its line
+            print(f"FAIL {p}: cannot read: {v.errors[0]}")
+            status = 1
+            continue
         mark = "FAIL" if v.errors else "OK  "
         print(f"{mark} {p}: {len(v.errors)} error(s), {len(v.warnings)} warning(s)")
         for e in v.errors:
