@@ -26,7 +26,12 @@ by name, e.g. most Carbon icons (`icon: carbon/data-center`).
    (their labels then carry the vendor); a vendor name applies to nodes without a vendor.
 5. The manifest's `default_sets`: `netcasso-glass`, then `netcasso`, `carbon`, `generic`.
 A vendor with no installed icons (any vendor in the public release, Huawei everywhere) gets the
-Netcasso icon and a vendor prefix on its label ("Huawei SW1"); `validate.py` lists those nodes.
+Netcasso icon, and the drawing still shows the vendor. The vendor with the most such nodes is
+stated once in the subtitle: "Vendor: Cisco", or "Vendor: Cisco unless labelled" when other
+vendors appear (ties: alphabetical). Only nodes of those other vendors get a label prefix
+("Huawei SW1"). A vendor whose icons are installed is not mentioned. `validate.py` then prints
+one info line: "No vendor icons installed: vendor shown in the subtitle and labels; add vendor
+icons with add_icons.py".
 Icons are sized by visible area: a wide icon (FEX, cloud) is drawn wider, not smaller.
 
 ## Adding a vendor

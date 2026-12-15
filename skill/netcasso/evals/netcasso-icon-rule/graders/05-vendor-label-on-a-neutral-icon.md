@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-Vendor label on a neutral icon: the router uses the unaltered Netcasso router icon and its label shows Cisco
+Vendor shown with a neutral icon: the router uses the unaltered Netcasso router icon and the drawing shows Cisco, in the subtitle ("Vendor: Cisco") or as a label prefix

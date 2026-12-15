@@ -100,7 +100,9 @@ The mistakes that cost the most validation rounds:
 - Set `vendor:` whenever the user names a vendor or product (FortiGate → `fortinet`,
   Nexus/Catalyst → `cisco`, PA-… → `palo-alto`); it is also inferred from a model or label
   ("FG-A", "Catalyst 9300"). If that vendor's icons are installed (manifest `vendors`), the
-  renderer uses them; otherwise it draws the Netcasso icon and prefixes the label ("Huawei SW1").
+  renderer uses them; otherwise it draws the Netcasso icon and shows the vendor in text: the
+  most common such vendor once in the subtitle ("Vendor: Cisco unless labelled"), the others as
+  a label prefix ("Huawei SW1").
   `meta.icons: <vendor>` gives every node that vendor's look, when its icons are installed.
 - Show state with the overlays (halos, DOWN pill, cut link), never by recolouring an icon;
   vendor icons may not be altered at all. If asked to "make the Cisco icon red", use the down
