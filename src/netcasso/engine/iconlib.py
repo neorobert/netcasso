@@ -53,14 +53,20 @@ def looks_like_path(icon):
 
 
 def node_vendor(node):
-    """Vendor of a node: explicit `vendor`, else a hint word in its model or label."""
+    """Vendor of a node: explicit `vendor`, else a hint in its model or label.
+
+    In the model a hint may start after any non-alphanumeric ("WS-C3850" -> ws-c). In the label,
+    sublabel and notes, which are mostly hostnames, it must start the text or a space-separated
+    word: "PA-FW1" and "Site N9K-A" match, "CORE-PA-SW1" does not."""
     v = str(node.get("vendor", "")).strip().lower()
     if v in VENDORS:
         return v
-    text = " ".join(str(node.get(k, "")) for k in ("model", "label", "sublabel", "notes")).lower()
+    model = str(node.get("model", "")).lower()
+    text = " ".join(str(node.get(k, "")) for k in ("label", "sublabel", "notes")).lower()
     for name, info in VENDORS.items():
         for hint in info.get("hints", []):
-            if re.search(r"(?<![a-z0-9])" + re.escape(hint.lower()), text):
+            h = re.escape(hint.lower())
+            if re.search(r"(?<![a-z0-9])" + h, model) or re.search(r"(?<!\S)" + h, text):
                 return name
     return None
 

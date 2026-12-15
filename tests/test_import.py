@@ -11,7 +11,7 @@ import yaml
 
 from netcasso import api
 from netcasso.api import Capture, CaptureImportError
-from netcasso.engine import import_neighbors
+from netcasso.engine import iconlib, import_neighbors
 
 REPO = Path(__file__).resolve().parent.parent
 IMPORT = REPO / "src" / "netcasso" / "data" / "examples" / "import"
@@ -623,3 +623,61 @@ def test_l2_bridge_between_cdp_and_lldp_is_drawn_as_a_chain():
 def test_lldp_not_advertised_description_is_empty():
     text = lldp("SW", ("Site North", "Gi1/0/20", "0200.5e10.0011")).replace("TestOS", "- not advertised")
     assert import_neighbors.parse_lldp_detail(text)[0]["platform"] == ""
+
+
+# ---------------------------------------------------------------- fixture: one switch, four captures
+RADIO = REPO / "tests" / "fixtures" / "captures" / "cisco" / "cdp-lldp-radio"
+RADIO_SETS = [("cdp-brief",), ("cdp-detail",), ("lldp-brief",), ("lldp-detail",),
+              ("cdp-brief", "lldp-brief"), ("cdp-detail", "lldp-detail"), ("cdp-brief", "lldp-detail"),
+              ("cdp-detail", "lldp-brief"), ("cdp-brief", "cdp-detail", "lldp-brief", "lldp-detail")]
+
+
+@pytest.mark.parametrize("stems", RADIO_SETS, ids=["+".join(s) for s in RADIO_SETS])
+def test_cdp_lldp_radio_fixture(stems):
+    """CORE-PA-SW1 captured by CDP and/or LLDP, brief and/or detail, in every order: one switch,
+    vendor cisco (never palo-alto from "-PA-"), each neighbour once and in full, the radio on
+    Gi1/0/25 between the switch and what CDP sees behind it."""
+    r = every_order([Capture(f"{s}.txt", (RADIO / f"{s}.txt").read_text(encoding="utf-8")) for s in stems])
+    has_cdp, has_lldp = any(s.startswith("cdp") for s in stems), any(s.startswith("lldp") for s in stems)
+    want = {"CORE-PA-SW1", "WAN-RTR-1", "DC-NX-A", "DC-NX-B", "AP-FLOOR1", "ACC-SW-7", "ACC-SW-8",
+            "Shared segment Gi1/0/16"}
+    if has_cdp:
+        want |= {"REMOTE-SW-1"}
+    if has_lldp:
+        want |= {"Radio Link North", "EDGE-RTR-2", "Site North", "Site North Hill", "Hill Relay",
+                 "Shared segment Gi1/0/20"}
+    assert labels(r) == sorted(want)
+    nodes = {n["label"]: n for n in r.spec["nodes"]}
+    assert nodes["CORE-PA-SW1"]["vendor"] == "cisco"
+    assert all(iconlib.node_vendor(n) != "palo-alto" for n in r.spec["nodes"])
+    assert not [n for n in r.notes if n.kind == "duplicate-hostname" and "split" in n.text]
+
+    ids = {n["label"]: n["id"] for n in r.spec["nodes"]}
+    ends = {(l["a"]["node"], l["a"].get("port"), l["b"]["node"], l["b"].get("port")) for l in r.spec["links"]}
+    core, radio, remote = ids["CORE-PA-SW1"], ids.get("Radio Link North"), ids.get("REMOTE-SW-1")
+    if has_cdp and has_lldp:
+        assert {(core, "Gi1/0/25", radio, None), (radio, None, remote, "Gi1/0/48")} <= ends
+    elif has_cdp:
+        assert (core, "Gi1/0/25", remote, "Gi1/0/48") in ends
+    else:
+        assert (core, "Gi1/0/25", radio, None) in ends
+
+    label_of = {i: n for n, i in ids.items()}
+
+    def members(port):
+        seg = ids[f"Shared segment {port}"]
+        return sorted(label_of[b] for a, _, b, _ in ends if a == seg)
+
+    assert members("Gi1/0/16") == ["ACC-SW-7", "ACC-SW-8"]
+    if has_lldp:
+        assert members("Gi1/0/20") == ["EDGE-RTR-2", "Hill Relay", "Site North", "Site North Hill"]
+
+
+@pytest.mark.parametrize("label,want", [("CORE-PA-SW1", None), ("PA-FW1", "palo-alto"), ("Site N9K-A", "cisco"),
+                                        ("core-fg-1", None), ("FG-A", "fortinet"), ("dc arista leaf", "arista")])
+def test_label_hints_start_a_word(label, want):
+    assert iconlib.node_vendor({"id": "x", "type": "switch-l3", "label": label}) == want
+
+
+def test_model_hints_still_match_inside_a_word():
+    assert iconlib.node_vendor({"id": "x", "type": "switch-l2", "label": "SW1", "model": "cisco/WS-C3850"}) == "cisco"

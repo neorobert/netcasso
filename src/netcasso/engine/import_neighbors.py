@@ -413,14 +413,16 @@ def capture_vendor(text):
         return "huawei"
     if re.search(r"^Port\s+Neighbor Device ID\s+Neighbor Port ID|Last table change time|detected \d+ LLDP neighbors", text, re.M):
         return "arista"
-    if re.search(r"Capability Codes: R - Router|show cdp|Total cdp entries", text, re.I):
+    if re.search(r"Capability Codes: R - Router|show cdp|Total cdp entries", text, re.I) or \
+            re.search(r"^\s*Local (?:Intf|Port id)\s*:|^Device ID\s+Local Intf\s+Hold-time|^Total entries displayed",
+                      text, re.M | re.I):      # IOS / NX-OS LLDP
         return "cisco"
     return None
 
 
 NAME_ROLE = [  # hostname words -> (type, tier), used only when nothing better is known
     (r"spine|core|\bcr\d|dist|agg", "switch-l3", "core"), (r"leaf|acc(ess)?|\bsw|tor\b|\bas\d", "switch-l2", "access"),
-    (r"\bfw|firewall|\bpa-|\bfg|\bfgt|\basa|\bsrx", "firewall", "edge"),
+    (r"\bfw|firewall|^pa-|\bfg|\bfgt|\basa|\bsrx", "firewall", "edge"),
     (r"rtr|router|\bwan|\bce\b|\bpe\d|\br\d|border|edge|\bbr\d", "router", "edge"),
     (r"\bap\b|\bap-|\bwap", "ap", "endpoints"), (r"srv|server|esx|host", "server", "endpoints"),
 ]
@@ -797,7 +799,8 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
         key = name.lower()
         if key not in lower:
             lower[key] = name
-            devs[name] = dict(platform="", caps="", ip=None, local=False, model=None, mrank=0, style=None)
+            devs[name] = dict(platform="", platform_cdp="", caps="", ip=None, local=False, model=None, mrank=0,
+                              style=None, style_rank=0)
         return lower[key]
 
     names, resolve, notes = resolve_devices(records, keep_domain)
@@ -805,7 +808,10 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
         huawei = rec["huawei"]
         me = dev(names[ri])
         devs[me]["local"] = True
-        devs[me]["style"] = rec["style"]
+        # the CLI style of a CDP capture beats any other capture's (CDP and LLDP of one host merge)
+        rank = (2 if any(e["src"] == "cdp" for e in rec["entries"]) else 1) if rec["style"] else 0
+        if rank > devs[me]["style_rank"]:
+            devs[me]["style"], devs[me]["style_rank"] = rec["style"], rank
         if rec["config"] is not None:
             configs[me] = rec["config"]
         for e in rec["entries"]:
@@ -813,6 +819,8 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
             d = devs[other]
             if e.get("platform") and len(e["platform"]) > len(d["platform"]):
                 d["platform"] = e["platform"]
+            if e["src"] == "cdp" and e.get("platform") and len(e["platform"]) > len(d["platform_cdp"]):
+                d["platform_cdp"] = e["platform"]
             if e.get("caps") and len(e["caps"]) > len(d["caps"]):
                 d["caps"] = e["caps"]
             d["ip"] = d["ip"] or e.get("ip")
@@ -864,8 +872,11 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     # devices: vendor/type; config mgmt IP wins over neighbour-advertised IP
     for name, d in devs.items():
         d["vendor"], d["type"] = infer(d["platform"], d["caps"])
+        cdp_vendor, cdp_type = infer(d["platform_cdp"], d["caps"])
+        if cdp_vendor:                   # a CDP platform beats an LLDP system description
+            d["vendor"], d["type"] = cdp_vendor, cdp_type
         hm = re.search(r"(?<![A-Za-z0-9])(S(?:57|67|77|93|127)\d\d|CE\d{4}|NE\d{2,3}[A-Z]?|ATN\d{3}|AR\d{3,4}|RTN\d{3})(?![0-9])", name)
-        if not d["platform"] and hm:
+        if not d["platform"] and not d.get("style") and hm:   # the CLI style beats a hostname guess
             d["vendor"] = d["vendor"] or "huawei"
             if not d["model"]:
                 d["model"], d["model_from_name"] = hm.group(1), True
