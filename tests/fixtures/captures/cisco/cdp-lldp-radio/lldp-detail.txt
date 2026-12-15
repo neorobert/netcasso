@@ -1,0 +1,225 @@
+CORE-PA-SW1#show lldp neighbors detail
+------------------------------------------------
+Local Intf: Gi1/0/1
+Chassis id: 0200.5e00.0001
+Port id: Gi0/0/1
+Port Description: Gi0/0/1
+System Name: WAN-RTR-1.example.net
+
+System Description: 
+Cisco IOS Software [Fuji], ISR Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version 16.9.4, RELEASE SOFTWARE (fc2)
+
+Time remaining: 101 seconds
+System Capabilities: B,R
+Enabled Capabilities: R
+Management Addresses:
+    IP: 192.0.2.1
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/2
+Chassis id: 0200.5e00.0002
+Port id: Ethernet1/49
+Port Description: Ethernet1/49
+System Name: DC-NX-A
+
+System Description: 
+Cisco Nexus Operating System (NX-OS) Software 9.3(8)
+
+Time remaining: 101 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+    IP: 192.0.2.11
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/3
+Chassis id: 0200.5e00.0003
+Port id: Ethernet1/49
+Port Description: Ethernet1/49
+System Name: DC-NX-B
+
+System Description: 
+Cisco Nexus Operating System (NX-OS) Software 9.3(8)
+
+Time remaining: 101 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+    IP: 192.0.2.12
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/10
+Chassis id: 0200.5e00.0004
+Port id: Gi0
+Port Description: Gi0
+System Name: AP-FLOOR1
+
+System Description: 
+Cisco AP Software, ap3g3-k9w8 Version: 8.10.151
+
+Time remaining: 101 seconds
+System Capabilities: B,W
+Enabled Capabilities: B,W
+Management Addresses:
+    IP: 10.20.30.40
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/16
+Chassis id: 0200.5e00.0005
+Port id: Gi1/0/1
+Port Description: Gi1/0/1
+System Name: ACC-SW-7
+
+System Description: 
+Cisco IOS Software [Amsterdam], Catalyst L3 Switch Software (CAT9K_LITE_IOSXE), Version 17.3.4, RELEASE SOFTWARE (fc3)
+
+Time remaining: 101 seconds
+System Capabilities: B,R
+Enabled Capabilities: B
+Management Addresses:
+    IP: 10.20.30.7
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/16
+Chassis id: 0200.5e00.0006
+Port id: Gi1/0/1
+Port Description: Gi1/0/1
+System Name: ACC-SW-8
+
+System Description: 
+Cisco IOS Software [Amsterdam], Catalyst L3 Switch Software (CAT9K_LITE_IOSXE), Version 17.3.4, RELEASE SOFTWARE (fc3)
+
+Time remaining: 101 seconds
+System Capabilities: B,R
+Enabled Capabilities: B
+Management Addresses:
+    IP: 10.20.30.8
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/20
+Chassis id: 0200.5e00.0007
+Port id: GigabitEthernet0/0/1
+Port Description: GigabitEthernet0/0/1
+System Name: EDGE-RTR-2
+
+System Description: 
+Huawei Versatile Routing Platform Software VRP (R) software, Version 5.170 (AR6120 V300R019C10SPC300)
+
+Time remaining: 101 seconds
+System Capabilities: B,R
+Enabled Capabilities: R
+Management Addresses:
+    IP: 10.20.40.1
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/20
+Chassis id: 0200.5e00.0008
+Port id: 0200.5e10.0011
+Port Description - not advertised
+System Name: Site North
+
+System Description: 
+- not advertised
+
+Time remaining: 101 seconds
+System Capabilities: B
+Enabled Capabilities: B
+Management Addresses:
+    - not advertised
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/20
+Chassis id: 0200.5e00.0009
+Port id: 02:00:5e:10:00:12
+Port Description - not advertised
+System Name: Site North Hill
+
+System Description: 
+- not advertised
+
+Time remaining: 101 seconds
+System Capabilities: B
+Enabled Capabilities: B
+Management Addresses:
+    - not advertised
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/20
+Chassis id: 0200.5e00.000a
+Port id: 0200.5e10.0013
+Port Description - not advertised
+System Name: Hill Relay
+
+System Description: 
+- not advertised
+
+Time remaining: 101 seconds
+System Capabilities: B
+Enabled Capabilities: B
+Management Addresses:
+    - not advertised
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+------------------------------------------------
+Local Intf: Gi1/0/25
+Chassis id: 0200.5e00.000b
+Port id: 0200.5e10.0001
+Port Description - not advertised
+System Name: Radio Link North
+
+System Description: 
+- not advertised
+
+Time remaining: 101 seconds
+System Capabilities: B,W
+Enabled Capabilities: B,W
+Management Addresses:
+    - not advertised
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+
+
+Total entries displayed: 11
+
+CORE-PA-SW1#
