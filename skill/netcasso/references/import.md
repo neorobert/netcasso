@@ -8,7 +8,7 @@ One text file per device (or paste per device), each starting with the CLI promp
 hostname is known. Run on every switch/router you want drawn; devices without a capture still
 appear as neighbours.
 
-| Platform | Commands (detail gives model + mgmt IP; brief is fine) |
+| Platform | Commands (detail commands preferred; short tables work but names may be truncated) |
 |---|---|
 | Cisco IOS / IOS-XE / NX-OS | `show cdp neighbors detail` (or `show lldp neighbors detail`) |
 | Cisco, for LAG / vPC / link IPs | add `show running-config` in the same file |

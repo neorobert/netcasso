@@ -200,3 +200,10 @@ def test_python_m_netcasso_starts_serves_and_stops():
     assert re.search(r"^GET / 200 \d+ms$", err, re.M)
     p.stdout.close()
     p.stderr.close()
+
+
+def test_import_help_prefers_detail_commands(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["import", "--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert "detail commands preferred; short tables work but names may be truncated" in out

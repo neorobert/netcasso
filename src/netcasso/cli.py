@@ -157,6 +157,10 @@ def validate_main(paths):
     return status
 
 
+IMPORT_DESCRIPTION = ("Netcasso spec from CDP/LLDP output and configs: detail commands preferred; "
+                      "short tables work but names may be truncated")
+
+
 def _add_import_args(ap):
     ap.add_argument("captures", nargs="*")
     ap.add_argument("-o", "--output", required=True)
@@ -191,7 +195,7 @@ def _import(ap, args):
 
 
 def import_main(argv):
-    ap = argparse.ArgumentParser(description="Netcasso spec from CDP/LLDP output and configs")
+    ap = argparse.ArgumentParser(description=IMPORT_DESCRIPTION)
     _add_import_args(ap)
     return _import(ap, ap.parse_args(argv))
 
@@ -252,7 +256,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="command", metavar="{import,validate,render}")
 
     p_imp = sub.add_parser("import", help="build a spec from CDP/LLDP captures and configs",
-                           description="Netcasso spec from CDP/LLDP output and configs")
+                           description=IMPORT_DESCRIPTION)
     _add_import_args(p_imp)
 
     p_val = sub.add_parser("validate", help="check one or more specs",
