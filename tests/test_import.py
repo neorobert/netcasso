@@ -487,3 +487,58 @@ def test_catalyst_is_a_switch_layer_by_capabilities(form, platform, family, rout
                                            ("cisco", "Router Switch IGMP")])
 def test_router_and_switch_capabilities_without_known_platform_stay_l3(platform, caps):
     assert import_neighbors.infer(platform, caps)[1] == "switch-l3"
+
+
+# ---------------------------------------------------------------- brief tables and spaced names
+CDP_BRIEF = """\
+SW1#show cdp neighbors
+Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID
+Radio Hub North  Gig 1/0/7         150              S I   IE-3300-8 Gig 1/1
+A VERY LONG DEVICE NAME.example.net
+                 Gig 1/0/8         150              R I   ISR4331/K Gig 0/0/1
+SEP02005E100099  Gig 1/0/5         139             H P M  IP Phone  Port 1
+
+Total cdp entries displayed : 3
+"""
+NXOS_CDP_BRIEF = """\
+NX1# show cdp neighbors
+Device-ID          Local Intrfce  Hldtme Capability  Platform      Port ID
+LEAF-SWITCH-NUMBER-0001(ABC1234567)
+                    Eth1/1         150    R S I s   N9K-C93180YC- Eth1/49
+"""
+LLDP_BRIEF = """\
+SW1#show lldp neighbors
+Device ID           Local Intf     Hold-time  Capability      Port ID
+WAN-RTR-1.example.neGi1/0/1        120        R               Gi0/0/1
+Site North Hill     Gi1/0/20       120        B               0200.5e10.0012
+A wrapped radio site name
+                    Gi1/0/21       120        B               0200.5e10.0013
+
+Total entries displayed: 3
+"""
+
+
+def test_cdp_brief_columns_keep_spaces_and_wrapped_names():
+    got = [(e["dev"], e["local"], e["port"], e["platform"]) for e in import_neighbors.parse_tables(CDP_BRIEF)]
+    assert got == [("Radio Hub North", "Gig 1/0/7", "Gig 1/1", "IE-3300-8"),
+                   ("A VERY LONG DEVICE NAME.example.net", "Gig 1/0/8", "Gig 0/0/1", "ISR4331/K"),
+                   ("SEP02005E100099", "Gig 1/0/5", "Port 1", "IP Phone")]
+
+
+def test_nxos_cdp_brief_header_and_wrap():
+    got = [(e["dev"], e["local"], e["port"]) for e in import_neighbors.parse_tables(NXOS_CDP_BRIEF)]
+    assert got == [("LEAF-SWITCH-NUMBER-0001(ABC1234567)", "Eth1/1", "Eth1/49")]
+
+
+def test_lldp_brief_columns_glued_spaced_and_wrapped():
+    got = [(e["dev"], e["local"], e["port"], e["truncated"]) for e in import_neighbors.parse_tables(LLDP_BRIEF)]
+    assert got == [("WAN-RTR-1.example.ne", "Gi1/0/1", "Gi0/0/1", True),
+                   ("Site North Hill", "Gi1/0/20", "0200.5e10.0012", False),
+                   ("A wrapped radio site name", "Gi1/0/21", "0200.5e10.0013", False)]
+
+
+def test_lldp_detail_system_name_keeps_spaces():
+    text = ("SW1#show lldp neighbors detail\nLocal Intf: Gi1/0/25\nChassis id: 0200.5e00.0001\n"
+            "Port id: 0200.5e10.0001\nSystem Name: Radio Link North \n\nSystem Description: \n"
+            "- not advertised\n\nEnabled Capabilities: B,W\n\nTotal entries displayed: 1\n")
+    assert [e["dev"] for e in import_neighbors.parse_lldp_detail(text)] == ["Radio Link North"]

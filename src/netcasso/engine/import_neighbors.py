@@ -247,7 +247,7 @@ def parse_lldp_detail(text):
     for b in blocks(text, r"^(Local Intf|Local Port id|Interface\s+\S+ detected|Local Interface)\s*:?"):
         local = field(b, r"^\s*(?:Local Intf|Local Port id)\s*:\s*(\S+)") or \
             field(b, r"^\s*Interface\s+(\S+)\s+detected") or field(b, r"^\s*Local Interface\s*:\s*(\S+)")
-        dev = field(b, r"^\s*System Name\s*:\s*\"?([^\"\s]+)")
+        dev = (field(b, r"^\s*System Name[ \t]*:[ \t]*(\S.*)$") or "").strip().strip('"').strip() or None
         port = field(b, r"^\s*Port id\s*:\s*\"?([^\"\s]+)")
         if not (dev and local):
             continue
@@ -263,18 +263,35 @@ def parse_lldp_detail(text):
 CAPS = r"(?:[RTBSHIrPDCMsWOV](?:,|\s+))*[RTBSHIrPDCMsWOV]?"
 
 
+def _wrapped(line, nxt, col, pending):
+    """Column tables (IOS/NX-OS CDP and LLDP): (device, rest, pending). The device is what lies
+    left of the Local Intf column, spaces included. A line followed by one that is blank left of
+    that column is a long name wrapped onto its own line: kept for the next line."""
+    if nxt is not None and nxt.strip() and not nxt[:col].strip() and line[:col].strip():
+        return None, None, line.strip()
+    head, rest = line[:col].strip(), line[col:]
+    if pending and not head:
+        return pending, rest, None
+    return head, rest, None
+
+
 def parse_tables(text):
-    """Brief tables: CDP (IOS/NX-OS), LLDP (IOS/NX-OS/EOS/Junos/Huawei)."""
+    """Brief tables: CDP (IOS/NX-OS), LLDP (IOS/NX-OS/EOS/Junos/Huawei). IOS and NX-OS columns
+    are read by their offsets in the header line, so names may hold spaces; long names wrapped
+    onto their own line join the next; LLDP's 20-character Device ID may touch the interface."""
     res, mode, pending = [], None, None
-    for raw in text.splitlines():
+    lines = text.splitlines()
+    for k, raw in enumerate(lines):
         line = raw.rstrip()
+        nxt = lines[k + 1].rstrip() if k + 1 < len(lines) else None
         s = line.strip()
         low = s.lower()
-        if re.match(r"device[ -]id\s+local int(?:rfa?ce|f)\s+hol?d", low):
-            mode = "cdp" if "platform" in low else "lldp-cisco"
+        if re.match(r"device[ -]id\s+local int(?:rfa?ce|f)\s+ho?ld", low):
+            mode, pending = ("cdp" if "platform" in low else "lldp-cisco"), None
+            lo = line.lower()
+            local_col = re.search(r"local int", lo).start()
             if mode == "lldp-cisco":     # fixed columns: IOS cuts Device ID at 20 chars, no gap
-                lo = line.lower()
-                cols = [lo.index("local intf"), lo.index("hold"), lo.index("capab"), lo.index("port id")]
+                cols = [local_col, re.search(r"ho?ld", lo).start(), lo.index("capab"), lo.index("port id")]
             continue
         if re.match(r"port\s+neighbor device id\s+neighbor port id", low):
             mode = "eos"
@@ -290,26 +307,29 @@ def parse_tables(text):
                 mode = None
             continue
         if mode == "cdp":
-            if pending:                       # IOS wraps long Device IDs onto their own line
-                s, pending = pending + " " + s, None
-            m = re.match(rf"^(\S+)\s+({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$", s)
-            if not m:
-                if len(s.split()) == 1:
-                    pending = s
+            dev_, rest, pending = _wrapped(line, nxt, local_col, pending)
+            if dev_ is None or not dev_.strip():
                 continue
-            res.append(dict(dev=m.group(1), local=m.group(2), port=m.group(6), platform=m.group(5),
-                            model=model_of(m.group(5)), caps=m.group(4), ip=None, src="cdp", rank=1))
+            m = re.match(rf"^\s*({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$", rest)
+            if not m:                         # a name longer than its column, not wrapped
+                m = re.match(rf"^(.+?)\s+({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$", s)
+                if not m:
+                    continue
+                dev_, m = m.group(1), re.match(rf"^\s*({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$",
+                                               s[m.end(1):])
+            res.append(dict(dev=dev_, local=m.group(1), port=m.group(5), platform=m.group(4),
+                            model=model_of(m.group(4)), caps=m.group(3), ip=None, src="cdp", rank=1))
         elif mode == "lldp-cisco":
-            if len(line) <= cols[1]:
+            dev_, rest, pending = _wrapped(line, nxt, cols[0], pending)
+            if not dev_ or len(line) <= cols[1]:
                 continue
-            devid = line[:cols[0]].rstrip()
             local = line[cols[0]:cols[1]].strip()
             caps = line[cols[2]:cols[3]].strip()
             port = line[cols[3]:].strip()
-            if not devid.strip() or not re.match(r"^[A-Za-z]", local):
+            if not re.match(r"^[A-Za-z]", local):
                 continue
-            res.append(dict(dev=devid.strip(), local=local, port=port, platform="", model=None,
-                            caps=caps, ip=None, src="lldp", rank=0, truncated=len(devid) >= cols[0]))
+            res.append(dict(dev=dev_, local=local, port=port, platform="", model=None, caps=caps, ip=None,
+                            src="lldp", rank=0, truncated=len(line[:cols[0]].rstrip()) >= cols[0]))
         elif mode == "eos":
             p = s.split()
             if len(p) >= 3:
@@ -428,9 +448,7 @@ def read_capture(name, text, keep_domain=False):
         return None, (name, "empty capture", ACCEPTED)
     huawei = bool(re.search(r"huawei|vrp|display lldp", text, re.I))
     has_config = bool(re.search(r"^\s*(hostname|sysname)\s+\S+", text, re.M) and re.search(r"^interface\s", text, re.M))
-    entries = parse_cdp_detail(text) + parse_lldp_detail(text)
-    if not entries:
-        entries = parse_tables(text)
+    entries = parse_cdp_detail(text) + parse_lldp_detail(text) + parse_tables(text)
     if not entries and not has_config:
         return None, (name, NOT_RECOGNISED, CSV_HINT if looks_like_csv(text) else ACCEPTED)
     host = clean_name(find_hostname(text, PurePath(name).stem), keep_domain)
