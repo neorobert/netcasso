@@ -44,6 +44,15 @@ def test_validate(capsys, tmp_path):
     assert run(capsys, cli.main, ["validate", str(ANIMATED), str(broken)])[0] == 1
 
 
+def test_validate_prints_the_info_line(capsys, tmp_path):
+    spec = tmp_path / "fw.yaml"
+    spec.write_text("netcasso: 1\nmeta: {title: t}\nnodes:\n  - {id: FW9, type: firewall, label: FW9, vendor: fortinet}\n",
+                    encoding="utf-8")
+    code, out, _ = run(capsys, cli.main, ["validate", str(spec)])
+    assert code == 0 and "0 warning(s)" in out
+    assert "  info    No vendor icons installed: vendor shown in the subtitle and labels" in out
+
+
 @pytest.mark.parametrize("fmt,old,extra", [
     ("svg", cli.render_svg_main, ["--date", "2026-01-02"]),
     ("svg", cli.render_svg_main, ["--date", "2026-01-02", "--scene", "failover"]),

@@ -75,6 +75,7 @@ class Issue:
 class Validation:
     errors: tuple[Issue, ...]
     warnings: tuple[Issue, ...]
+    info: tuple[Issue, ...] = ()          # informational lines, no path (vendor icons not installed)
 
     @property
     def ok(self) -> bool:
@@ -140,6 +141,9 @@ def load_spec(text: str) -> dict:
     return _parse(text)[0]
 
 
+NO_VENDOR_ICONS = _validate.NO_VENDOR_ICONS    # the info line when a vendor's icons aren't installed
+
+
 def _issue(problem, lines=None) -> Issue:
     line = _yamlpos.line_of(lines, problem.at) if lines else None
     return Issue(problem.message, _validate.format_path(problem.path), line)
@@ -148,8 +152,9 @@ def _issue(problem, lines=None) -> Issue:
 def validate(spec: dict) -> Validation:
     """The spec's errors and warnings, each with its path. Lines are unknown here: use
     `check_text` when the spec is text."""
-    errors, warnings = _validate.check(copy.deepcopy(spec))
-    return Validation(tuple(map(_issue, errors)), tuple(map(_issue, warnings)))
+    info = []
+    errors, warnings = _validate.check(copy.deepcopy(spec), info)
+    return Validation(tuple(map(_issue, errors)), tuple(map(_issue, warnings)), tuple(map(Issue, info)))
 
 
 def check_text(text: str) -> tuple[dict | None, Validation]:
@@ -159,9 +164,10 @@ def check_text(text: str) -> tuple[dict | None, Validation]:
         spec, lines = _parse(text)
     except SpecError as e:
         return None, Validation((Issue(str(e), None, e.line),), ())
-    errors, warnings = _validate.check(copy.deepcopy(spec))
+    info = []
+    errors, warnings = _validate.check(copy.deepcopy(spec), info)
     return spec, Validation(tuple(_issue(p, lines) for p in errors),
-                            tuple(_issue(p, lines) for p in warnings))
+                            tuple(_issue(p, lines) for p in warnings), tuple(map(Issue, info)))
 
 
 def _checked(spec: dict) -> dict:

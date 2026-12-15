@@ -147,6 +147,7 @@ main { padding: 0.5rem 1.5rem 2rem; }
 .problems li, .warnings li { margin: 0.2rem 0; }
 .problems li::before { content: "Error: "; font-weight: 600; color: var(--error); }
 .warnings li::before { content: "Warning: "; font-weight: 600; }
+.info { color: var(--muted); margin: 0.4rem 0 0; }
 
 button.issue {
   font: inherit;

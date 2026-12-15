@@ -76,6 +76,9 @@ function onResult(r) {
   last = empty ? null : r;
   fillIssues($("problems-box"), $("problems"), empty ? [] : r.errors);
   fillIssues($("warnings-box"), $("warnings"), empty ? [] : r.warnings);
+  const info = empty ? [] : r.info || [];
+  $("info-line").textContent = info.map(issueText).join(" ");
+  $("info-line").hidden = info.length === 0;
   if (empty) {
     $("preview").hidden = true;
     $("preview-empty").hidden = false;

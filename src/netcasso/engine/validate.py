@@ -109,8 +109,13 @@ def schema_problems(e):
 
 
 # ---------------------------------------------------------------- the checks
-def check(spec):
-    """(errors, warnings), two lists of Problem."""
+NO_VENDOR_ICONS = ("No vendor icons installed: vendor shown in the subtitle and labels; "
+                   "add vendor icons with add_icons.py")
+
+
+def check(spec, info=None):
+    """(errors, warnings), two lists of Problem. `info`, if given, is a list that receives
+    informational lines (plain text, no path): today only NO_VENDOR_ICONS."""
     errors, warnings = [], []
     err = lambda path, msg, at=None: errors.append(Problem(path, msg, at))   # noqa: E731
     warn = lambda path, msg, at=None: warnings.append(Problem(path, msg, at))  # noqa: E731
@@ -253,7 +258,7 @@ def check(spec):
         if not any(s in installed for s in wanted):
             warn(("meta", "icons"), "those icons are not installed in this copy; using the default sets "
                                     "(add a vendor pack with scripts/add_icons.py)")
-    neutral = {}  # vendor -> indices of nodes drawn with a neutral icon (their labels get the vendor tag)
+    neutral = {}  # vendor -> indices of nodes drawn with a neutral icon (subtitle or label shows the vendor)
     for i, n in indexed("nodes"):
         if "icon" in n:
             if iconlib.looks_like_path(n["icon"]):
@@ -271,12 +276,8 @@ def check(spec):
             neutral.setdefault(vendor, []).append(i)
     if style and style not in iconlib.VENDORS:
         neutral = {}                      # the user chose one style for every node: not worth a warning
-    for vendor, idx in neutral.items():
-        who = vendor if vendor in iconlib.VENDORS else "this vendor"   # a known name, never free text
-        first = spec["nodes"][idx[0]]
-        warn(("nodes", idx[0], "vendor") if "vendor" in first else ("nodes", idx[0]),
-             f"{_plural(len(idx), 'node')} of {who} drawn with neutral icons (this is the first); "
-             f"their labels start with the vendor's short name unless the name already shows it")
+    if neutral and info is not None:      # one line for the whole spec: not a warning, it's expected
+        info.append(NO_VENDOR_ICONS)
 
     if spec.get("layout", {}).get("style") == "manual":
         for i, n in indexed("nodes"):

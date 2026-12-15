@@ -125,9 +125,9 @@ def _stem(spec):
 
 
 def route_preview(body, srv=None):
-    """{seq, yaml} -> {seq, ok, svg?, errors, warnings, can_animate, stem, ms}. An invalid spec
+    """{seq, yaml} -> {seq, ok, svg?, errors, warnings, info, can_animate, stem, ms}. An invalid spec
     is a normal answer (ok: false), not an HTTP error: the page keeps the last good preview.
-    Errors and warnings are {message, path, line}. `ms` is the server's time for this preview
+    Errors, warnings and info lines are {message, path, line}. `ms` is the server's time for this preview
     (the page turns live preview off above about 2 s); `stem` names downloads."""
     _keys(body, {"seq", "yaml"}, "body")
     seq = body.get("seq")
@@ -135,10 +135,11 @@ def route_preview(body, srv=None):
         raise BadRequest("seq must be a non-negative integer")
     text = _text(body.get("yaml"), "yaml", size_name="the YAML")
     t0 = time.perf_counter()
-    out = {"seq": seq, "ok": False, "errors": [], "warnings": [], "can_animate": False,
+    out = {"seq": seq, "ok": False, "errors": [], "warnings": [], "info": [], "can_animate": False,
            "stem": "diagram"}
     spec, v = api.check_text(text)
     out["warnings"] = _issues(v.warnings)
+    out["info"] = _issues(v.info)
     if spec is not None:
         out["stem"] = _stem(spec)
     if v.ok:

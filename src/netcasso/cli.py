@@ -151,6 +151,8 @@ def validate_main(paths):
             print(f"  ERROR   {e}")
         for w in v.warnings:
             print(f"  warning {w}")
+        for i in v.info:
+            print(f"  info    {i}")
         status |= bool(v.errors)
     return status
 

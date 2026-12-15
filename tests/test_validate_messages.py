@@ -235,17 +235,29 @@ def test_no_icon_for_type_warning(monkeypatch):
         "nodes/0/type (line 6): no icon for this type; a labelled box will be drawn"]
 
 
-def test_neutral_vendor_warning_names_a_known_vendor_only():
-    known = BASE.replace("label: SECRET-label", "label: SECRET-label\n    vendor: cisco")
-    _, v = api.check_text(known)
-    assert [str(i) for i in v.warnings] == [
-        "nodes/0/vendor (line 8): 1 node of cisco drawn with neutral icons (this is the first); their "
-        "labels start with the vendor's short name unless the name already shows it"]
-    free = BASE.replace("label: SECRET-label", "label: SECRET-label\n    vendor: SECRET-vendor")
-    _, v = api.check_text(free)
-    assert [str(i) for i in v.warnings] == [
-        "nodes/0/vendor (line 8): 1 node of this vendor drawn with neutral icons (this is the first); "
-        "their labels start with the vendor's short name unless the name already shows it"]
+NO_ICONS = ("No vendor icons installed: vendor shown in the subtitle and labels; "
+            "add vendor icons with add_icons.py")
+
+
+@pytest.mark.parametrize("vendor", ["cisco", "SECRET-vendor"])
+def test_neutral_vendor_icons_give_one_info_line_and_no_warning(vendor):
+    two = BASE.replace("label: SECRET-label", f"label: SECRET-label\n    vendor: {vendor}")
+    _, v = api.check_text(two)
+    assert not v.warnings
+    assert [str(i) for i in v.info] == [NO_ICONS]
+    assert "SECRET" not in NO_ICONS and "this vendor" not in NO_ICONS
+
+
+def test_no_vendor_no_info_line():
+    _, v = api.check_text(BASE)
+    assert v.info == ()
+
+
+def test_installed_vendor_icons_give_no_info_line(monkeypatch):
+    sets = {**iconlib.VENDORS["cisco"], "sets": ["netcasso"]}     # pretend a pack for cisco is installed
+    monkeypatch.setitem(iconlib.VENDORS, "cisco", sets)
+    _, v = api.check_text(BASE.replace("label: SECRET-label", "label: SECRET-label\n    vendor: cisco"))
+    assert v.info == ()
 
 
 @pytest.mark.parametrize("text,line", [

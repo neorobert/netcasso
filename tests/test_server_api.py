@@ -86,6 +86,15 @@ def test_preview_echoes_seq_and_returns_svg(srv):
     assert out["errors"] == [] and out["can_animate"] is False
 
 
+def test_preview_info_line_for_neutral_vendor_icons(srv):
+    assert api(srv, "/api/preview", {"seq": 1, "yaml": SPEC}).json()["info"] == []
+    spec = SPEC.replace("nodes:\n", "nodes:\n  - {id: FW9, type: firewall, label: FW9, vendor: fortinet}\n", 1)
+    out = api(srv, "/api/preview", {"seq": 2, "yaml": spec}).json()
+    assert out["ok"] is True and out["warnings"] == []
+    assert [i["message"] for i in out["info"]] == [lib.NO_VENDOR_ICONS]
+    assert out["info"][0]["path"] is None and out["info"][0]["line"] is None
+
+
 def test_preview_can_animate(srv):
     spec = SPEC + "flows:\n  - {id: f1, kind: packet, path: [R1, SW1]}\n"
     assert api(srv, "/api/preview", {"seq": 1, "yaml": spec}).json()["can_animate"] is True
