@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="v-1" value="&lt;font style=&quot;font-size:22px&quot;&gt;&lt;b&gt;Edge: Fortinet HA pair with Cisco LAN switches&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:13px&quot; color=&quot;#7B8794&quot;&gt;Vendors from the vendor field and from labels: Fortinet firewalls, Cisco switches · Vendor: Cisco unless labelled&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontColor=#1F2933;fontFamily=Segoe UI;whiteSpace=wrap;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="v-1" value="&lt;font style=&quot;font-size:22px&quot;&gt;&lt;b&gt;Edge: Fortinet HA pair with Cisco LAN switches&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:13px&quot; color=&quot;#7B8794&quot;&gt;Vendors from the vendor field and from labels: Fortinet firewalls, Cisco switches&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontColor=#1F2933;fontFamily=Segoe UI;whiteSpace=wrap;strokeColor=none;fillColor=none;" vertex="1" parent="1">
           <mxGeometry x="40.0" y="30.0" width="600.0" height="90.0" as="geometry" />
         </mxCell>
         <mxCell id="g-fw-ha" value="FIREWALL HA" style="rounded=1;arcSize=6;absoluteArcSize=1;container=1;collapsible=0;recursiveResize=0;html=1;fillColor=#475569;opacity=100;fillOpacity=8;strokeColor=#475569;strokeOpacity=60;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=14.5;fontColor=#475569;fontFamily=Segoe UI;" vertex="1" parent="1">

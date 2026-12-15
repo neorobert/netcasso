@@ -545,9 +545,10 @@ two, with every shared neighbour duplicated as `-2`. A synthetic fixture,
 - **Info level.** Validation has an `info` level (API `Validation.info`, CLI `info`, preview
   `info`, a muted line on the page). The per-vendor neutral-icon warning is replaced by one line.
 - **Vendor labels.** The most common neutral-icon vendor is stated once in the subtitle
-  ("Vendor: X unless labelled"); only other vendors get a label prefix; vendors with installed
-  icons are not mentioned. Four goldens changed on purpose (fw-ha-failover, fw-ha-lan,
-  import-campus-cdp, import-dc-lldp).
+  ("Vendor: X unless labelled"), unless the subtitle already names it (whole word, any case);
+  only other vendors get a label prefix; vendors with installed icons are not mentioned. Four
+  goldens changed on purpose (fw-ha-failover, fw-ha-lan, import-campus-cdp, import-dc-lldp),
+  regenerated with `--update-golden` and committed as written (1970-01-01 byline).
 
 ### m6: import UI and robustness
 

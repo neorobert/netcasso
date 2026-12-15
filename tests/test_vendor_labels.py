@@ -30,6 +30,18 @@ def test_main_vendor_in_the_subtitle_others_prefixed():
     assert labels(s) == ["CORE-1", "ACC-1", "Huawei AGG-1", "SRV1"]
 
 
+def test_subtitle_that_already_names_the_vendor_is_kept():
+    s = iconlib.apply_vendor_labels(spec(("firewall", "FW-A", "fortinet"), subtitle="FORTINET HA cluster"))
+    assert s["meta"]["subtitle"] == "FORTINET HA cluster"
+    s = iconlib.apply_vendor_labels(spec(("firewall", "FW-A", "palo-alto"), subtitle="Palo Alto pair"))
+    assert s["meta"]["subtitle"] == "Palo Alto pair"
+
+
+def test_vendor_inside_a_word_does_not_count():
+    s = iconlib.apply_vendor_labels(spec(("switch-l2", "SW1", "cisco"), subtitle="Ciscoish lab"))
+    assert s["meta"]["subtitle"] == "Ciscoish lab · Vendor: Cisco"
+
+
 def test_tie_goes_to_the_alphabetically_first_vendor():
     s = iconlib.apply_vendor_labels(spec(("firewall", "EDGE-A", "fortinet"), ("switch-l2", "SW1", "cisco")))
     assert s["meta"]["subtitle"] == "Vendor: Cisco unless labelled"

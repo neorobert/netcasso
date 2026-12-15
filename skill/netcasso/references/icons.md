@@ -28,7 +28,8 @@ by name, e.g. most Carbon icons (`icon: carbon/data-center`).
 A vendor with no installed icons (any vendor in the public release, Huawei everywhere) gets the
 Netcasso icon, and the drawing still shows the vendor. The vendor with the most such nodes is
 stated once in the subtitle: "Vendor: Cisco", or "Vendor: Cisco unless labelled" when other
-vendors appear (ties: alphabetical). Only nodes of those other vendors get a label prefix
+vendors appear (ties: alphabetical); a subtitle that already names that vendor as a whole word
+is left as it is. Only nodes of those other vendors get a label prefix
 ("Huawei SW1"). A vendor whose icons are installed is not mentioned. `validate.py` then prints
 one info line: "No vendor icons installed: vendor shown in the subtitle and labels; add vendor
 icons with add_icons.py".

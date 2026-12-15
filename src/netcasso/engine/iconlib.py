@@ -233,14 +233,17 @@ def vendor_tag(node, spec, main=None):
 def apply_vendor_labels(spec):
     """Show the vendor of nodes drawn with neutral icons, in place (idempotent). The vendor with
     the most such nodes is stated once in the subtitle ("Vendor: Cisco", or "Vendor: Cisco unless
-    labelled" when there are others); only nodes of the other vendors get a prefix ("Huawei SW1").
-    A vendor whose own icons are installed is not mentioned."""
+    labelled" when there are others), unless the subtitle already names it as a whole word; only
+    nodes of the other vendors get a prefix ("Huawei SW1"). A vendor whose own icons are installed
+    is not mentioned."""
     main, several = main_vendor(spec)
     if main:
         line = f"Vendor: {vendor_name(main)}" + (" unless labelled" if several else "")
         meta = spec.setdefault("meta", {})
         sub = str(meta.get("subtitle") or "")
-        if line not in sub:
+        names = {vendor_name(main), main.replace("-", " ")}
+        said = any(re.search(r"(?<![a-z0-9])" + re.escape(n) + r"(?![a-z0-9])", sub, re.I) for n in names)
+        if not said:                     # a subtitle that already names the vendor stays as it is
             meta["subtitle"] = f"{sub} · {line}" if sub else line
     for n in spec.get("nodes", []):
         tag = vendor_tag(n, spec, main)
