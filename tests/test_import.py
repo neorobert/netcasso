@@ -149,7 +149,8 @@ def test_one_sided_note_names_device_and_port():
 
 
 def test_note_kinds():
-    kinds = {"one-sided", "guessed-vendor", "port-conflict", "parallel", "shared-segment", "duplicate-hostname"}
+    kinds = {"one-sided", "guessed-vendor", "port-conflict", "parallel", "shared-segment", "duplicate-hostname",
+             "l2-bridge"}
     r = api.import_captures([Capture("sw1.txt", cdp("SW1", ("CORE-01", "Gi0/1", "Gi1/0/1"),
                                                          ("CORE-01", "Gi0/2", "Gi1/0/2"),
                                                          ("AP-1", "Gi0/3", "Gi0"), ("AP-2", "Gi0/3", "Gi0")))])
@@ -608,3 +609,17 @@ def test_cdp_and_lldp_of_one_hostname_always_merge():
     r = every_order([Capture("c.txt", cdp("SW", ("DIST-A", "Gi1/0/1", "Gi1/0/48"))),
                      Capture("l.txt", lldp("SW", ("DIST-B", "Gi1/0/1", "Gi1/0/48")))])
     assert "SW-2" not in labels(r)
+
+
+def test_l2_bridge_between_cdp_and_lldp_is_drawn_as_a_chain():
+    """Gi1/0/25: LLDP stops at a radio (MAC port id), CDP passes through it to DIST-A."""
+    r = every_order([Capture("c.txt", cdp("SW", ("DIST-A", "Gi1/0/25", "Gi1/0/48"))),
+                     Capture("l.txt", lldp("SW", ("Radio Link North", "Gi1/0/25", "0200.5e10.0001")))])
+    ends = {(l["a"]["node"], l["a"].get("port"), l["b"]["node"], l["b"].get("port")) for l in r.spec["links"]}
+    assert ends == {("sw", "Gi1/0/25", "radio-link-north", None), ("radio-link-north", None, "dist-a", "Gi1/0/48")}
+    assert [n.kind for n in r.notes if n.kind == "l2-bridge"] == ["l2-bridge"]
+
+
+def test_lldp_not_advertised_description_is_empty():
+    text = lldp("SW", ("Site North", "Gi1/0/20", "0200.5e10.0011")).replace("TestOS", "- not advertised")
+    assert import_neighbors.parse_lldp_detail(text)[0]["platform"] == ""

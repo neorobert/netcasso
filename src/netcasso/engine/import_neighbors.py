@@ -270,6 +270,8 @@ def parse_lldp_detail(text):
         desc = field(b, r"^\s*System Description\s*:\s*\"?(.+)") or ""
         if not desc.strip():
             desc = field(b, r"^\s*System Description\s*:\s*\n(.+)") or ""
+        if re.fullmatch(r"-?\s*not advertised", desc.strip(), re.I):
+            desc = ""
         caps = field(b, r"^\s*Enabled Capabilities\s*:\s*(.+)") or field(b, r"^\s*System Capabilities\s*:\s*(.+)") or ""
         ip = field(b, r"(?:Management Address(?:es)?|Mgmt IP)\s*:?\s*(?:\n\s*)?(?:IP(?:v4)?\s*:?\s*)?(\d+\.\d+\.\d+\.\d+)")
         res.append(dict(dev=dev, local=local, port=port, platform=desc, model=None, caps=caps, ip=ip, src="lldp", rank=1))
@@ -764,7 +766,8 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     """A spec from (name, text) captures and optional CSV text.
 
     Returns (spec or None, summary, notes, rejected). Notes are (kind, device, port, text): kind
-    is one-sided, guessed-vendor, port-conflict, parallel, shared-segment or duplicate-hostname;
+    is one-sided, guessed-vendor, port-conflict, parallel, shared-segment, duplicate-hostname or
+    l2-bridge;
     device is the node
     id in the spec (None if the node was dropped); port is the short interface name or None.
     Rejections are (name, reason, hint). The spec is None when nothing was recognised.
@@ -829,6 +832,29 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
             if len(full) == 1:
                 seen[:] = [(a, ai, full[0] if b == name else b, bi, s) for a, ai, b, bi, s in seen]
                 del devs[name]
+
+    # A port where CDP and LLDP disagree, with exactly one LLDP-only neighbour sending a MAC as port
+    # id: an L2 radio or bridge that LLDP stops at and CDP passes through. Draw the captured device
+    # -> that bridge -> what CDP saw, instead of a fan from one port.
+    byport = OrderedDict()
+    for a, ai, b, bi, src in seen:
+        if devs[a]["local"] and ai and src in ("cdp", "lldp"):
+            byport.setdefault((a, if_key(ai)), {"cdp": OrderedDict(), "lldp": OrderedDict(), "port": ai})[src][b] = True
+    for (a, key), on in byport.items():
+        cdp_only = [n for n in on["cdp"] if n not in on["lldp"]]
+        bridges = [n for n in on["lldp"] if n not in on["cdp"] and devs[n].get("mac_port")]
+        if not cdp_only or len(bridges) != 1:
+            continue
+        br, behind = bridges[0], set(cdp_only)
+        for k_, (x, xi, y, yi, src) in enumerate(seen):
+            if x == a and y in behind and xi and if_key(xi) == key:
+                seen[k_] = (br, None, y, yi, src)
+            elif y == a and x in behind and yi and if_key(yi) == key:
+                seen[k_] = (x, xi, br, None, src)
+        notes.append(["l2-bridge", a, None, on["port"],
+                      lambda show, a=a, pt=on["port"], br=br, behind=tuple(cdp_only):
+                      f"{show(a)} {pt}: CDP sees {', '.join(map(show, behind))} through {show(br)} (LLDP, MAC port id) "
+                      f"-> drawn as a chain"])
 
     for row in csv_rows:
         a, ai, b, bi = (row + ["", "", "", ""])[:4]
