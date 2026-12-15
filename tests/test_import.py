@@ -542,3 +542,69 @@ def test_lldp_detail_system_name_keeps_spaces():
             "Port id: 0200.5e10.0001\nSystem Name: Radio Link North \n\nSystem Description: \n"
             "- not advertised\n\nEnabled Capabilities: B,W\n\nTotal entries displayed: 1\n")
     assert [e["dev"] for e in import_neighbors.parse_lldp_detail(text)] == ["Radio Link North"]
+
+
+# ---------------------------------------------------------------- names and the split rule
+def lldp(host, *neighbours):
+    """A Cisco `show lldp neighbors detail` capture. neighbours: (system name, local port, port id)."""
+    lines = [f"{host}#show lldp neighbors detail"]
+    for dev, local, port in neighbours:
+        lines += ["------------------------------------------------", f"Local Intf: {local}",
+                  "Chassis id: 0200.5e00.0001", f"Port id: {port}", f"System Name: {dev}", "",
+                  "System Description: ", "TestOS", "", "Enabled Capabilities: B", ""]
+    return "\n".join(lines + ["Total entries displayed: 1", ""])
+
+
+@pytest.mark.parametrize("raw", ["WAN-RTR-1.example.net", "wan-rtr-1.example.ne", "WAN-RTR-1(ABC1234567)",
+                                 "WAN-RTR-1.example.net(ABC1234567)", " wan-rtr-1 "])
+def test_name_key_ignores_domain_serial_and_case(raw):
+    assert import_neighbors.name_key(raw) == "wan-rtr-1"
+
+
+def test_bare_and_truncated_names_fold_into_the_one_full_name():
+    r = every_order([Capture("a.txt", cdp("SW1", ("R1.campus.example.net", "Gi0/1", "Gi0/0"))),
+                     Capture("b.txt", cdp("SW2", ("R1", "Gi0/1", "Gi0/1"))),
+                     Capture("c.txt", "SW3#show lldp neighbors\nDevice ID           Local Intf     Hold-time  "
+                                      "Capability      Port ID\nR1.campus.example.neGi1/0/1        120        R"
+                                      "               Gi0/2\n\nTotal entries displayed: 1\n")])
+    assert labels(r) == ["R1", "SW1", "SW2", "SW3"]
+    assert not [n for n in r.notes if n.kind == "duplicate-hostname"]
+
+
+def test_same_hostname_in_two_domains_stays_two_devices():
+    r = every_order([Capture("a.txt", cdp("SW1", ("SRV1.a.example", "Gi0/1", "eth0"),
+                                          ("SRV1.b.example", "Gi0/2", "eth0")))])
+    assert labels(r) == ["SRV1.a.example", "SRV1.b.example", "SW1"]
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 1 and "2 domains" in dup[0].text
+
+
+def test_bare_name_matching_two_domains_is_its_own_device():
+    r = every_order([Capture("a.txt", cdp("SW1", ("SRV1.a.example", "Gi0/1", "eth0"),
+                                          ("SRV1.b.example", "Gi0/2", "eth0"))),
+                     Capture("b.txt", cdp("SW2", ("SRV1", "Gi0/1", "eth1")))])
+    assert labels(r) == ["SRV1", "SRV1.a.example", "SRV1.b.example", "SW1", "SW2"]
+    texts = [n.text for n in r.notes if n.kind == "duplicate-hostname"]
+    assert any("matches none" in t for t in texts) and any("2 domains" in t for t in texts)
+
+
+def test_lldp_captures_of_two_switches_with_one_name_split():
+    """Two different switches both called SW: Gi1/0/1 reaches different switches (interface port ids)."""
+    r = every_order([Capture("one.txt", lldp("SW", ("DIST-A", "Gi1/0/1", "Gi1/0/48"))),
+                     Capture("two.txt", lldp("SW", ("DIST-B", "Gi1/0/1", "Gi1/0/48")))])
+    assert labels(r) == ["DIST-A", "DIST-B", "SW", "SW-2"]
+
+
+@pytest.mark.parametrize("macs", [("0200.5e10.0001", "0200.5e10.0002"), ("02:00:5e:10:00:01", "02:00:5e:10:00:02"),
+                                  ("02-00-5e-10-00-01", "02-00-5e-10-00-02"), ("02005e100001", "02005e100002")])
+def test_mac_port_ids_never_split(macs):
+    """The same with MAC port ids: radios or L2 bridges, proof of nothing: one SW."""
+    r = every_order([Capture("one.txt", lldp("SW", ("SITE-A", "Gi1/0/1", macs[0]))),
+                     Capture("two.txt", lldp("SW", ("SITE-B", "Gi1/0/1", macs[1])))])
+    assert "SW" in labels(r) and "SW-2" not in labels(r)
+
+
+def test_cdp_and_lldp_of_one_hostname_always_merge():
+    r = every_order([Capture("c.txt", cdp("SW", ("DIST-A", "Gi1/0/1", "Gi1/0/48"))),
+                     Capture("l.txt", lldp("SW", ("DIST-B", "Gi1/0/1", "Gi1/0/48")))])
+    assert "SW-2" not in labels(r)
