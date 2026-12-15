@@ -50,14 +50,21 @@ anything shared outside the company),
 - **Radios:** an LLDP bridge with no platform that sends a MAC as its port id is drawn as a
   tower (usually a microwave/radio site); a name with TO/LINK/PTP/MW is drawn as a radio link.
 - **Shared segments:** several neighbours on one local port are drawn behind one segment node.
+- **Names** match without domain (even a truncated one), NX-OS serial suffix or case; the label
+  is the fullest spelling seen. The same hostname in two full domains stays two devices.
 - **Duplicate hostnames:** captures with the same hostname are one device unless they
-  contradict each other (different management address, serial or chassis ID, or one local port
-  with different neighbours); then they become `Name`, `Name-2`. A neighbour nobody captured
-  that two captured devices see on the same remote port (two lab switches both called
-  "Switch") becomes two devices.
+  contradict each other: a different management address, serial or chassis ID, or one local
+  port where the same protocol sees different neighbours. Then they become `Name`, `Name-2`.
+  CDP and LLDP captures of one hostname always merge, and a neighbour whose port id is a MAC
+  address never counts as a contradiction. A neighbour nobody captured that two differently
+  named captured devices see on the same remote port (two lab switches both called "Switch")
+  becomes two devices.
+- **L2 radio between protocols:** on a port where LLDP sees one bridge sending a MAC as port id
+  and CDP sees a device behind it, the drawing is device -> bridge -> that device.
 - **Notes printed** for one-sided entries (a device that did not report the link back), for
-  duplicate hostnames (merged or split, and why; a split neighbour may really be a hub) and for
-  a port with several neighbours (hub, unmanaged switch, stale entry). Mention them to the user.
+  duplicate hostnames (merged or split, and why; a split neighbour may really be a hub), for an
+  L2 radio drawn between CDP and LLDP neighbours (`l2-bridge`) and for a port with several
+  neighbours (hub, unmanaged switch, stale entry). Mention them to the user.
 
 After import, the spec is normal: add groups (sites, HA), flows or scenes, then render.
 Example captures and results: `examples/import/`.

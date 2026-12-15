@@ -527,6 +527,28 @@ messages carry a path and a line but no value from the spec, not even an id (O-P
   `npm install mxgraph`), the N-12 pass by hand (`docs/manual/n12-checklist.md`).
 - Goldens identical throughout.
 
+### Fix: CDP + LLDP of one host (branch `fix-cdp-lldp-merge`, 2026-12-15)
+Tests on a real network (data not shareable) showed CDP + LLDP captures of one switch split in
+two, with every shared neighbour duplicated as `-2`. A synthetic fixture,
+`tests/fixtures/captures/cisco/cdp-lldp-radio/`, reproduces it. Decided:
+- **Split rule.** A cabling contradiction counts only between two captures of the same protocol.
+  A neighbour whose port id is a MAC address (four spellings) never counts; capabilities play no
+  part. CDP and LLDP captures of one hostname always merge. Identity checks (management address,
+  serial, chassis ID) still split. The uncaptured-neighbour split never fires between halves of
+  one hostname.
+- **L2 radio.** Where CDP and LLDP disagree on a port and LLDP sees exactly one MAC-port-id
+  bridge, the drawing is device -> bridge -> what CDP saw (note `l2-bridge`).
+- **Names.** Matching ignores domain (whole or truncated), serial suffix and case. Two untruncated
+  names that differ only by domain stay two devices, with a note.
+- **Vendor.** Label hints start the label or a space-separated word. CLI style and CDP platform
+  beat hostname guesses; a CDP capture's style beats an LLDP capture's.
+- **Info level.** Validation has an `info` level (API `Validation.info`, CLI `info`, preview
+  `info`, a muted line on the page). The per-vendor neutral-icon warning is replaced by one line.
+- **Vendor labels.** The most common neutral-icon vendor is stated once in the subtitle
+  ("Vendor: X unless labelled"); only other vendors get a label prefix; vendors with installed
+  icons are not mentioned. Four goldens changed on purpose (fw-ha-failover, fw-ha-lan,
+  import-campus-cdp, import-dc-lldp).
+
 ### m6: import UI and robustness
 
 **Goal.** Import as Phase 2 describes it: several captures, CSV, options, a review list and
