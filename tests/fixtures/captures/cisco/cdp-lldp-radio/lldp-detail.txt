@@ -166,8 +166,7 @@ Port id: 02:00:5e:10:00:12
 Port Description - not advertised
 System Name: Site North Hill
 
-System Description: 
-- not advertised
+System Description - not advertised
 
 Time remaining: 101 seconds
 System Capabilities: B
@@ -187,7 +186,6 @@ Port Description - not advertised
 System Name: Hill Relay
 
 System Description: 
-- not advertised
 
 Time remaining: 101 seconds
 System Capabilities: B

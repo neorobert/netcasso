@@ -267,12 +267,16 @@ def parse_lldp_detail(text):
         port = field(b, r"^\s*Port id\s*:\s*\"?([^\"\s]+)")
         if not (dev and local):
             continue
-        desc = field(b, r"^\s*System Description\s*:\s*\"?(.+)") or ""
+        # The description sits on its line (EOS) or on the very next one (IOS); a blank next line
+        # means none. Never read further: the next field ("Time remaining...") is not a platform,
+        # and a radio site with no platform must stay a tower.
+        desc = field(b, r"^\s*System Description[ \t]*:[ \t]*\"?([^\n]*)") or ""
         if not desc.strip():
-            desc = field(b, r"^\s*System Description\s*:\s*\n(.+)") or ""
+            desc = field(b, r"^\s*System Description[ \t]*:[ \t]*\n([^\n]*)") or ""
         if re.fullmatch(r"-?\s*not advertised", desc.strip(), re.I):
             desc = ""
-        caps = field(b, r"^\s*Enabled Capabilities\s*:\s*(.+)") or field(b, r"^\s*System Capabilities\s*:\s*(.+)") or ""
+        caps = field(b, r"^\s*Enabled Capabilities[ \t]*:[ \t]*(\S[^\n]*)") or \
+            field(b, r"^\s*System Capabilities[ \t]*:[ \t]*(\S[^\n]*)") or ""
         ip = field(b, r"(?:Management Address(?:es)?|Mgmt IP)\s*:?\s*(?:\n\s*)?(?:IP(?:v4)?\s*:?\s*)?(\d+\.\d+\.\d+\.\d+)")
         res.append(dict(dev=dev, local=local, port=port, platform=desc, model=None, caps=caps, ip=ip, src="lldp", rank=1))
     return res

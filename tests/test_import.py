@@ -620,9 +620,17 @@ def test_l2_bridge_between_cdp_and_lldp_is_drawn_as_a_chain():
     assert [n.kind for n in r.notes if n.kind == "l2-bridge"] == ["l2-bridge"]
 
 
-def test_lldp_not_advertised_description_is_empty():
-    text = lldp("SW", ("Site North", "Gi1/0/20", "0200.5e10.0011")).replace("TestOS", "- not advertised")
+@pytest.mark.parametrize("form", ["System Description: \n- not advertised\n",
+                                  "System Description - not advertised\n",
+                                  "System Description: \n\n", ""], ids=["colon-dash", "dash", "empty", "absent"])
+def test_lldp_missing_description_is_empty_and_a_radio_site_is_a_tower(form):
+    """However IOS says there is no description, the next field is never read as one, and a
+    bridge sending a MAC as port id with no platform is drawn as a tower (references/import.md)."""
+    text = lldp("SW", ("Site North", "Gi1/0/20", "0200.5e10.0011")).replace("System Description: \nTestOS\n", form)
+    assert "TestOS" not in text
     assert import_neighbors.parse_lldp_detail(text)[0]["platform"] == ""
+    nodes = {n["label"]: n["type"] for n in api.import_captures([Capture("sw.txt", text)]).spec["nodes"]}
+    assert nodes["Site North"] == "tower"
 
 
 # ---------------------------------------------------------------- fixture: one switch, four captures
@@ -649,6 +657,10 @@ def test_cdp_lldp_radio_fixture(stems):
     assert labels(r) == sorted(want)
     nodes = {n["label"]: n for n in r.spec["nodes"]}
     assert nodes["CORE-PA-SW1"]["vendor"] == "cisco"
+    if has_lldp:   # radio sites (B, MAC port id, no description, three IOS spellings of none)
+        assert {n: nodes[n]["type"] for n in ("Site North", "Site North Hill", "Hill Relay")} == \
+            dict.fromkeys(("Site North", "Site North Hill", "Hill Relay"), "tower")
+        assert nodes["Radio Link North"]["type"] == "microwave"
     assert all(iconlib.node_vendor(n) != "palo-alto" for n in r.spec["nodes"])
     assert not [n for n in r.notes if n.kind == "duplicate-hostname" and "split" in n.text]
 
