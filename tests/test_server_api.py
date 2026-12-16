@@ -86,24 +86,55 @@ def test_preview_echoes_seq_and_returns_svg(srv):
     assert out["errors"] == [] and out["can_animate"] is False
 
 
+def test_preview_info_line_for_neutral_vendor_icons(srv):
+    assert api(srv, "/api/preview", {"seq": 1, "yaml": SPEC}).json()["info"] == []
+    spec = SPEC.replace("nodes:\n", "nodes:\n  - {id: FW9, type: firewall, label: FW9, vendor: fortinet}\n", 1)
+    out = api(srv, "/api/preview", {"seq": 2, "yaml": spec}).json()
+    assert out["ok"] is True and out["warnings"] == []
+    assert [i["message"] for i in out["info"]] == [lib.NO_VENDOR_ICONS]
+    assert out["info"][0]["path"] is None and out["info"][0]["line"] is None
+
+
 def test_preview_can_animate(srv):
     spec = SPEC + "flows:\n  - {id: f1, kind: packet, path: [R1, SW1]}\n"
     assert api(srv, "/api/preview", {"seq": 1, "yaml": spec}).json()["can_animate"] is True
 
 
-@pytest.mark.parametrize("text,quotes", [("meta: [SECRET-abc", False), ("- SECRET-abc", False),
-                                         ("nodes: SECRET-abc\n", True)])
-def test_preview_invalid_spec_is_ok_false(srv, text, quotes):
-    """YAML errors never quote the text. Schema errors (jsonschema's wording) may quote a value
-    back to the page that sent it; it is never logged. Their wording is m5's (errors with
-    path and line)."""
+@pytest.mark.parametrize("text", ["meta: [SECRET-abc", "- SECRET-abc", "nodes: SECRET-abc\n",
+                                  "netcasso: 1\nmeta: {title: SECRET}\nnodes: [{id: SECRET-1, type: "
+                                  "SECRET-t, label: SECRET}]\n", "a: *SECRET\n"])
+def test_preview_invalid_spec_is_ok_false_and_never_quotes_it(srv, text):
+    """O-P4-6: no error repeats the spec, schema errors included."""
     r = api(srv, "/api/preview", {"seq": 2, "yaml": text})
     assert r.status == 200
     out = r.json()
     assert out["ok"] is False and out["seq"] == 2 and "svg" not in out
     assert out["errors"] and all(set(e) == {"message", "path", "line"} for e in out["errors"])
-    if not quotes:
-        assert b"SECRET" not in r.body
+    assert all(isinstance(e["line"], int) for e in out["errors"])
+    assert b"SECRET" not in r.body
+
+
+def test_preview_errors_have_path_and_line(srv):
+    text = SPEC.replace("kind: physical", "kind: nope")
+    out = api(srv, "/api/preview", {"seq": 3, "yaml": text}).json()
+    assert out["errors"] == [{"path": "links/0/kind", "line": 7, "message": out["errors"][0]["message"]}]
+    assert out["errors"][0]["message"].startswith("must be one of: physical")
+    assert out["stem"] == "lab-core"           # the title still names downloads while invalid
+
+
+def test_preview_reports_time_and_stem(srv):
+    out = api(srv, "/api/preview", {"seq": 4, "yaml": SPEC}).json()
+    assert isinstance(out["ms"], int) and 0 <= out["ms"] < 10000
+    assert out["stem"] == "lab-core"
+    assert api(srv, "/api/preview", {"seq": 5, "yaml": "- x\n"}).json()["stem"] == "diagram"
+
+
+def test_render_warnings_are_counts_not_names():
+    assert app._render_warnings(["label overlap: SECRET-A / SECRET-B", "label overlap: x / y",
+                                 "label over icon: SECRET-C / D", "something new: SECRET"]) == [
+        {"message": "labels overlap in 2 place(s)", "path": None, "line": None},
+        {"message": "a label covers an icon in 1 place(s)", "path": None, "line": None},
+        {"message": "the renderer reported 1 other warning(s)", "path": None, "line": None}]
 
 
 @pytest.mark.parametrize("seq", [-1, 1.5, True, "1", None, 2 ** 53])
@@ -117,9 +148,7 @@ def test_render_svg_equals_the_library_and_names_the_file(srv):
     assert out == {"content": lib.render_svg(lib.load_spec(SPEC)).svg, "filename": "lab-core.svg"}
 
 
-@pytest.mark.parametrize("fmt,error", [("anim", "format not available yet"),
-                                       ("drawio", "format not available yet"),
-                                       ("raster-svg", "format not available yet"),
+@pytest.mark.parametrize("fmt,error", [("raster-svg", "format not available yet"),
                                        ("png", "unknown format"), (None, "unknown format")])
 def test_render_other_formats_are_400(srv, fmt, error):
     r = api(srv, "/api/render", {"yaml": SPEC, "format": fmt})
@@ -195,3 +224,57 @@ def test_render_filename_uses_the_slug(srv):
     assert api(srv, "/api/render", {"yaml": spec, "format": "svg"}).json()["filename"] == "com1-diagram.svg"
     spec = SPEC.replace("title: Lab core", "title: ''")
     assert api(srv, "/api/render", {"yaml": spec, "format": "svg"}).json()["filename"] == "diagram.svg"
+
+
+# ---------------------------------------------------------------- /api/render anim, drawio (R-13, R-15)
+ANIM = SPEC + "flows:\n  - {id: f1, kind: packet, path: [R1, SW1]}\n"
+
+
+def test_render_anim_equals_the_library(srv):
+    out = api(srv, "/api/render", {"yaml": ANIM, "format": "anim"}).json()
+    assert out == {"content": lib.render_anim(lib.load_spec(ANIM)).svg, "filename": "lab-core.anim.svg"}
+
+
+def test_render_anim_without_flows_says_why(srv):
+    r = api(srv, "/api/render", {"yaml": SPEC, "format": "anim"})
+    assert (r.status, r.json()) == (400, {"error": "nothing to animate: the spec has no flows and no "
+                                                   "scene changes"})
+
+
+def test_render_drawio_equals_the_library(srv):
+    out = api(srv, "/api/render", {"yaml": ANIM, "format": "drawio"}).json()
+    assert out == {"content": lib.render_drawio(lib.load_spec(ANIM)).xml, "filename": "lab-core.drawio"}
+
+
+@pytest.mark.parametrize("fmt", ["anim", "drawio"])
+def test_render_invalid_spec_names_the_path(srv, fmt):
+    r = api(srv, "/api/render", {"yaml": ANIM.replace("kind: physical", "kind: SECRET"), "format": fmt})
+    assert r.status == 400 and r.json()["error"].startswith("cannot render: links/0/kind: must be one of")
+    assert b"SECRET" not in r.body
+
+
+# ---------------------------------------------------------------- /api/examples (R-08)
+EXAMPLES = sorted(p.name[:-5] for p in (DATA / "examples").iterdir() if p.name.endswith(".yaml"))
+
+
+def test_examples_lists_the_seven_packaged_specs(srv):
+    out = api(srv, "/api/examples", {}).json()
+    assert [e["id"] for e in out["examples"]] == EXAMPLES and len(EXAMPLES) == 7
+    titles = {e["id"]: e["title"] for e in out["examples"]}
+    assert titles["fw-ha-failover"] == lib.load_spec(
+        (DATA / "examples" / "fw-ha-failover.yaml").read_text(encoding="utf-8"))["meta"]["title"]
+
+
+@pytest.mark.parametrize("ex", EXAMPLES)
+def test_each_example_loads_and_renders(srv, ex):
+    text = api(srv, "/api/examples", {"id": ex}).json()["yaml"]
+    assert text == (DATA / "examples" / f"{ex}.yaml").read_text(encoding="utf-8")
+    p = api(srv, "/api/preview", {"seq": 1, "yaml": text}).json()
+    assert p["ok"] is True and p["errors"] == []
+
+
+@pytest.mark.parametrize("ex", ["../pyproject", "fw-ha-failover.yaml", "import/dc-lldp", "import",
+                                "", 7, None, ["fw-ha-failover"], "FW-HA-FAILOVER"])
+def test_examples_refuses_anything_but_a_listed_id(srv, ex):
+    r = api(srv, "/api/examples", {"id": ex})
+    assert (r.status, r.json()) == (400, {"error": "unknown example"})

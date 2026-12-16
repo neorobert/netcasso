@@ -53,14 +53,20 @@ def looks_like_path(icon):
 
 
 def node_vendor(node):
-    """Vendor of a node: explicit `vendor`, else a hint word in its model or label."""
+    """Vendor of a node: explicit `vendor`, else a hint in its model or label.
+
+    In the model a hint may start after any non-alphanumeric ("WS-C3850" -> ws-c). In the label,
+    sublabel and notes, which are mostly hostnames, it must start the text or a space-separated
+    word: "PA-FW1" and "Site N9K-A" match, "CORE-PA-SW1" does not."""
     v = str(node.get("vendor", "")).strip().lower()
     if v in VENDORS:
         return v
-    text = " ".join(str(node.get(k, "")) for k in ("model", "label", "sublabel", "notes")).lower()
+    model = str(node.get("model", "")).lower()
+    text = " ".join(str(node.get(k, "")) for k in ("label", "sublabel", "notes")).lower()
     for name, info in VENDORS.items():
         for hint in info.get("hints", []):
-            if re.search(r"(?<![a-z0-9])" + re.escape(hint.lower()), text):
+            h = re.escape(hint.lower())
+            if re.search(r"(?<![a-z0-9])" + h, model) or re.search(r"(?<!\S)" + h, text):
                 return name
     return None
 
@@ -163,8 +169,19 @@ def vendor_short(name):
     return k.title() if len(k) <= 8 else "".join(w[0] for w in re.split(r"[\s_-]+", k) if w).upper()
 
 
-def vendor_tag(node, spec):
-    """Short vendor name to put in front of the label, or None."""
+VENDOR_NAME = {"palo-alto": "Palo Alto", "hpe": "HPE", "f5": "F5", "vmware": "VMware", "frr": "FRR",
+               "mikrotik": "MikroTik", "tp-link": "TP-Link", "d-link": "D-Link", "zte": "ZTE", "h3c": "H3C"}
+
+
+def vendor_name(name):
+    """The vendor as the subtitle states it: "cisco" -> "Cisco", "palo-alto" -> "Palo Alto"."""
+    k = str(name).strip().lower()
+    return VENDOR_NAME.get(k) or " ".join(w[:1].upper() + w[1:] for w in re.split(r"[\s_-]+", k) if w)
+
+
+def neutral_vendor(node, spec):
+    """The vendor (lower case) of a node drawn with an icon that isn't that vendor's own, or None:
+    the subtitle or the label then has to show the vendor."""
     vend = str(node.get("vendor", "")).strip()
     known = node_vendor(node)
     if not vend and not known:
@@ -173,6 +190,31 @@ def vendor_tag(node, spec):
     sets = VENDORS.get(known or vend.lower(), {}).get("sets", [])
     if entry is not None and any(entry["id"].startswith(s + "/") for s in sets):
         return None                      # the vendor's own icon already says it
+    return (known or vend).lower()
+
+
+def main_vendor(spec):
+    """(vendor, several): the neutral-icon vendor with the most nodes (ties: alphabetical) and
+    whether other neutral-icon vendors exist; (None, False) when there is none."""
+    count = {}
+    for n in spec.get("nodes", []):
+        v = neutral_vendor(n, spec)
+        if v:
+            count[v] = count.get(v, 0) + 1
+    if not count:
+        return None, False
+    return min(count, key=lambda v: (-count[v], v)), len(count) > 1
+
+
+def vendor_tag(node, spec, main=None):
+    """Short vendor name to put in front of the label, or None. Nodes of `main` (the vendor the
+    subtitle states) get none."""
+    vend = str(node.get("vendor", "")).strip()
+    known = node_vendor(node)
+    if not vend and not known:
+        return None
+    if neutral_vendor(node, spec) is None or (main and (known or vend).lower() == main):
+        return None
     label = str(node.get("label", "")).lower()
 
     def named(w):
@@ -189,9 +231,22 @@ def vendor_tag(node, spec):
 
 
 def apply_vendor_labels(spec):
-    """Prefix labels in place (idempotent)."""
+    """Show the vendor of nodes drawn with neutral icons, in place (idempotent). The vendor with
+    the most such nodes is stated once in the subtitle ("Vendor: Cisco", or "Vendor: Cisco unless
+    labelled" when there are others), unless the subtitle already names it as a whole word; only
+    nodes of the other vendors get a prefix ("Huawei SW1"). A vendor whose own icons are installed
+    is not mentioned."""
+    main, several = main_vendor(spec)
+    if main:
+        line = f"Vendor: {vendor_name(main)}" + (" unless labelled" if several else "")
+        meta = spec.setdefault("meta", {})
+        sub = str(meta.get("subtitle") or "")
+        names = {vendor_name(main), main.replace("-", " ")}
+        said = any(re.search(r"(?<![a-z0-9])" + re.escape(n) + r"(?![a-z0-9])", sub, re.I) for n in names)
+        if not said:                     # a subtitle that already names the vendor stays as it is
+            meta["subtitle"] = f"{sub} · {line}" if sub else line
     for n in spec.get("nodes", []):
-        tag = vendor_tag(n, spec)
+        tag = vendor_tag(n, spec, main)
         if tag:
             n["label"] = f"{tag} {n.get('label', n['id'])}"
     return spec

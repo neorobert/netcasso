@@ -480,7 +480,7 @@ N-01 socket test is in. Three additions came with the plan's approval, and each 
 - **N-12 pass** for everything built so far: keyboard only, visible focus, labels on every
   control, contrast in light and dark, errors in text (not colour alone).
 
-**Covers.** R-08, R-09, R-10, R-16, R-20, R-24; N-07 (bench); N-12 (first pass).
+**Covers.** R-08, R-09, R-10, R-13, R-15, R-16, R-20, R-24; N-07 (bench); N-12 (first pass).
 
 **Depends on.** m4.
 
@@ -488,14 +488,67 @@ N-01 socket test is in. Three additions came with the plan's approval, and each 
 1. Open `fw-ha-failover` from the gallery and rename a label: the preview updates without a click.
 2. Delete `kind:` from a link: the error names the link, its index and the line. Click it: the
    cursor is on that line. The old preview stays, dimmed. Undo: the error clears.
-3. Paste a 10-spine, 100-node synthetic spec: the manual Render button appears with the timing
-   message.
+3. Paste a 10-spine, 300-node synthetic spec (`python tools/synthetic.py --spines 10 --nodes 300`):
+   the manual Render button appears with the timing message. (100 nodes render in about 0.3 s
+   warm, so they never reach the 2 s switch; changed in m5.)
 4. Do steps 1 and 2 with the keyboard only. Focus is visible throughout.
 5. Download the YAML, reload the page, paste it back: identical preview.
 6. The CI bench job prints its numbers and is green.
 
 **Main risk.** Editor key handling differs between Firefox and Chromium (`execCommand`
 undo). The automated browser tests come only in m9, so check by hand in both browsers here.
+
+**Result (m5, 2026-12-12).** Branch `m5-editor`. Two changes of scope, both agreed at the
+plan: the animated SVG and draw.io downloads (R-13, R-15) moved here from m8, and error
+messages carry a path and a line but no value from the spec, not even an id (O-P4-6 closed).
+- Validator: every issue is `path (line N): message`, e.g. `links/0 (line 19): 'kind' is
+  required`. Paths are schema keys and list indices only; schema errors use one template per
+  jsonschema keyword. `api.check_text` parses once (`engine/yamlpos.py`) and gives the lines.
+  The CLI and the skill's `validate.py` print the same text. YAML errors drop anything PyYAML
+  quotes (a character, an alias, a tag). The renderer's label warnings reach the page as counts.
+- Server: `/api/preview` adds `ms` and `stem`; `/api/render` does `anim` and `drawio`;
+  `/api/examples` serves the seven examples from a table read at start. Every route in
+  `app.ROUTES` is covered by one security test (token, Origin, Host, method, length, size,
+  JSON, unknown keys).
+- Page: the editor, live preview, manual mode, problem list, gallery, four downloads and
+  the R-24 warning, as planned. `execCommand("insertText")` refused: the text is set
+  directly, without undo for that step (tested).
+- Tests: contrast of every colour pair in both themes, labels on every control, and a Firefox
+  run over geckodriver (stdlib WebDriver, no dependency, `NETCASSO_BROWSER_TESTS=1`): keys,
+  copy and paste, undo, the fallback, gallery, error jump. Skipped in CI until m9.
+- Bench (dev VM, warm): preview 30 nodes 0.03 s, 100 nodes 0.17 s median. Rendering grows
+  faster than linearly: 10 spines and 300 nodes take 2.4 s, 600 nodes 10 s, 1000 nodes 56 s.
+  **Done-when 3 uses 10 spines and 300 nodes**: at 100 nodes the 2 s switch never fires. In
+  headless Firefox the 300-node spec showed the manual Render note, and one fast manual render
+  turned live preview back on.
+- Commits: the editor, preview, gallery and downloads went in as one commit: they share
+  `app.js` and none works alone.
+- Not done here: Chromium by hand (not installed on the dev VM), `check_drawio.py` (needs
+  `npm install mxgraph`), the N-12 pass by hand (`docs/manual/n12-checklist.md`).
+- Goldens identical throughout.
+
+### Fix: CDP + LLDP of one host (branch `fix-cdp-lldp-merge`, 2026-12-15)
+Tests on a real network (data not shareable) showed CDP + LLDP captures of one switch split in
+two, with every shared neighbour duplicated as `-2`. A synthetic fixture,
+`tests/fixtures/captures/cisco/cdp-lldp-radio/`, reproduces it. Decided:
+- **Split rule.** A cabling contradiction counts only between two captures of the same protocol.
+  A neighbour whose port id is a MAC address (four spellings) never counts; capabilities play no
+  part. CDP and LLDP captures of one hostname always merge. Identity checks (management address,
+  serial, chassis ID) still split. The uncaptured-neighbour split never fires between halves of
+  one hostname.
+- **L2 radio.** Where CDP and LLDP disagree on a port and LLDP sees exactly one MAC-port-id
+  bridge, the drawing is device -> bridge -> what CDP saw (note `l2-bridge`).
+- **Names.** Matching ignores domain (whole or truncated), serial suffix and case. Two untruncated
+  names that differ only by domain stay two devices, with a note.
+- **Vendor.** Label hints start the label or a space-separated word. CLI style and CDP platform
+  beat hostname guesses; a CDP capture's style beats an LLDP capture's.
+- **Info level.** Validation has an `info` level (API `Validation.info`, CLI `info`, preview
+  `info`, a muted line on the page). The per-vendor neutral-icon warning is replaced by one line.
+- **Vendor labels.** The most common neutral-icon vendor is stated once in the subtitle
+  ("Vendor: X unless labelled"), unless the subtitle already names it (whole word, any case);
+  only other vendors get a label prefix; vendors with installed icons are not mentioned. Four
+  goldens changed on purpose (fw-ha-failover, fw-ha-lan, import-campus-cdp, import-dc-lldp),
+  regenerated with `--update-golden` and committed as written (1970-01-01 byline).
 
 ### m6: import UI and robustness
 
@@ -592,11 +645,9 @@ that need no browser work are in place.
   - `--extra-icons` reads the user icons folder;
   - output goes to `dist/` only;
   - the personal profile is removed.
-- Downloads:
-  - animated SVG, enabled only when `can_animate`, with the reason shown otherwise (R-13);
-  - draw.io (R-15).
+- Downloads: animated SVG (R-13) and draw.io (R-15) moved to m5 (2026-12-12).
 
-**Covers.** Step 9; R-13; R-15; R-31 (without the UI listing, section 8); N-13 (icon path
+**Covers.** Step 9; R-31 (without the UI listing, section 8); N-13 (icon path
 containment).
 
 **Depends on.** m7 (step order).
@@ -714,9 +765,9 @@ acceptance test is first run by hand.
 | R-10 | m5 | m5 | |
 | R-11 | m7 | m7 | |
 | R-12 | m4 | m4 | |
-| R-13 | m8 | m8 | |
+| R-13 | m5 | m5 | Moved from m8 (2026-12-12) |
 | R-14 | m9 | m9 | |
-| R-15 | m8 | m8 | |
+| R-15 | m5 | m5, m10 | Moved from m8; draw.io desktop check by hand |
 | R-16 | m5 | m5 | |
 | R-17 | m2, m4 | m4 | |
 
@@ -805,13 +856,16 @@ acceptance test is first run by hand.
 - ~~**O-P4-5**~~: closed after m3. Anonymized, the model from the platform field stays without
   any software version; a model guessed from the hostname is dropped, and so is the hostname
   part in the guessed-vendor note. R-04 is amended to match.
-- **O-P4-6** (from m4): schema errors use jsonschema's wording, which quotes the value
-  (`'x' is not of type 'array'`). The text goes back only to the page that sent it and is never
-  logged, so N-03 holds. m5 rewrites errors as `{path, message, line}` and decides then whether
-  messages may quote the user's own values.
+- ~~**O-P4-6**~~: closed in m5. No message quotes the spec, not even an id: path and line
+  only, in the app and the CLI.
 - **O-P4-7** (from m4): `load_spec` still has no alias or depth limit (N-13, m6). A YAML bomb
   pasted into the page would hold the one render thread. The server is local and token-only,
   so this is accepted until m6.
+- **O-P4-8** (from m5): render time grows faster than linearly (300 nodes 2.4 s, 1000 nodes
+  56 s). A huge pasted spec holds the one render lock until it finishes, and the page can't
+  cancel it on the server. m6 (N-13) should cap the node and link count, or time out.
+- **O-P4-9** (from m5): Chromium has not run the editor yet (not on the dev VM). Done-when 4
+  and the N-12 pass need Chrome or Edge by hand before merge, or move to m9's browser job.
 - **O7 (from Phase 2)**: the 10 MB wheel cap. m1 measures it; the estimate is 1–2 MB.
 
 ## 6. Total

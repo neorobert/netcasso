@@ -11,7 +11,7 @@ import yaml
 
 from netcasso import api
 from netcasso.api import Capture, CaptureImportError
-from netcasso.engine import import_neighbors
+from netcasso.engine import iconlib, import_neighbors
 
 REPO = Path(__file__).resolve().parent.parent
 IMPORT = REPO / "src" / "netcasso" / "data" / "examples" / "import"
@@ -149,7 +149,8 @@ def test_one_sided_note_names_device_and_port():
 
 
 def test_note_kinds():
-    kinds = {"one-sided", "guessed-vendor", "port-conflict", "parallel", "shared-segment", "duplicate-hostname"}
+    kinds = {"one-sided", "guessed-vendor", "port-conflict", "parallel", "shared-segment", "duplicate-hostname",
+             "l2-bridge"}
     r = api.import_captures([Capture("sw1.txt", cdp("SW1", ("CORE-01", "Gi0/1", "Gi1/0/1"),
                                                          ("CORE-01", "Gi0/2", "Gi1/0/2"),
                                                          ("AP-1", "Gi0/3", "Gi0"), ("AP-2", "Gi0/3", "Gi0")))])
@@ -487,3 +488,208 @@ def test_catalyst_is_a_switch_layer_by_capabilities(form, platform, family, rout
                                            ("cisco", "Router Switch IGMP")])
 def test_router_and_switch_capabilities_without_known_platform_stay_l3(platform, caps):
     assert import_neighbors.infer(platform, caps)[1] == "switch-l3"
+
+
+# ---------------------------------------------------------------- brief tables and spaced names
+CDP_BRIEF = """\
+SW1#show cdp neighbors
+Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID
+Radio Hub North  Gig 1/0/7         150              S I   IE-3300-8 Gig 1/1
+A VERY LONG DEVICE NAME.example.net
+                 Gig 1/0/8         150              R I   ISR4331/K Gig 0/0/1
+SEP02005E100099  Gig 1/0/5         139             H P M  IP Phone  Port 1
+
+Total cdp entries displayed : 3
+"""
+NXOS_CDP_BRIEF = """\
+NX1# show cdp neighbors
+Device-ID          Local Intrfce  Hldtme Capability  Platform      Port ID
+LEAF-SWITCH-NUMBER-0001(ABC1234567)
+                    Eth1/1         150    R S I s   N9K-C93180YC- Eth1/49
+"""
+LLDP_BRIEF = """\
+SW1#show lldp neighbors
+Device ID           Local Intf     Hold-time  Capability      Port ID
+WAN-RTR-1.example.neGi1/0/1        120        R               Gi0/0/1
+Site North Hill     Gi1/0/20       120        B               0200.5e10.0012
+A wrapped radio site name
+                    Gi1/0/21       120        B               0200.5e10.0013
+
+Total entries displayed: 3
+"""
+
+
+def test_cdp_brief_columns_keep_spaces_and_wrapped_names():
+    got = [(e["dev"], e["local"], e["port"], e["platform"]) for e in import_neighbors.parse_tables(CDP_BRIEF)]
+    assert got == [("Radio Hub North", "Gig 1/0/7", "Gig 1/1", "IE-3300-8"),
+                   ("A VERY LONG DEVICE NAME.example.net", "Gig 1/0/8", "Gig 0/0/1", "ISR4331/K"),
+                   ("SEP02005E100099", "Gig 1/0/5", "Port 1", "IP Phone")]
+
+
+def test_nxos_cdp_brief_header_and_wrap():
+    got = [(e["dev"], e["local"], e["port"]) for e in import_neighbors.parse_tables(NXOS_CDP_BRIEF)]
+    assert got == [("LEAF-SWITCH-NUMBER-0001(ABC1234567)", "Eth1/1", "Eth1/49")]
+
+
+def test_lldp_brief_columns_glued_spaced_and_wrapped():
+    got = [(e["dev"], e["local"], e["port"], e["truncated"]) for e in import_neighbors.parse_tables(LLDP_BRIEF)]
+    assert got == [("WAN-RTR-1.example.ne", "Gi1/0/1", "Gi0/0/1", True),
+                   ("Site North Hill", "Gi1/0/20", "0200.5e10.0012", False),
+                   ("A wrapped radio site name", "Gi1/0/21", "0200.5e10.0013", False)]
+
+
+def test_lldp_detail_system_name_keeps_spaces():
+    text = ("SW1#show lldp neighbors detail\nLocal Intf: Gi1/0/25\nChassis id: 0200.5e00.0001\n"
+            "Port id: 0200.5e10.0001\nSystem Name: Radio Link North \n\nSystem Description: \n"
+            "- not advertised\n\nEnabled Capabilities: B,W\n\nTotal entries displayed: 1\n")
+    assert [e["dev"] for e in import_neighbors.parse_lldp_detail(text)] == ["Radio Link North"]
+
+
+# ---------------------------------------------------------------- names and the split rule
+def lldp(host, *neighbours):
+    """A Cisco `show lldp neighbors detail` capture. neighbours: (system name, local port, port id)."""
+    lines = [f"{host}#show lldp neighbors detail"]
+    for dev, local, port in neighbours:
+        lines += ["------------------------------------------------", f"Local Intf: {local}",
+                  "Chassis id: 0200.5e00.0001", f"Port id: {port}", f"System Name: {dev}", "",
+                  "System Description: ", "TestOS", "", "Enabled Capabilities: B", ""]
+    return "\n".join(lines + ["Total entries displayed: 1", ""])
+
+
+@pytest.mark.parametrize("raw", ["WAN-RTR-1.example.net", "wan-rtr-1.example.ne", "WAN-RTR-1(ABC1234567)",
+                                 "WAN-RTR-1.example.net(ABC1234567)", " wan-rtr-1 "])
+def test_name_key_ignores_domain_serial_and_case(raw):
+    assert import_neighbors.name_key(raw) == "wan-rtr-1"
+
+
+def test_bare_and_truncated_names_fold_into_the_one_full_name():
+    r = every_order([Capture("a.txt", cdp("SW1", ("R1.campus.example.net", "Gi0/1", "Gi0/0"))),
+                     Capture("b.txt", cdp("SW2", ("R1", "Gi0/1", "Gi0/1"))),
+                     Capture("c.txt", "SW3#show lldp neighbors\nDevice ID           Local Intf     Hold-time  "
+                                      "Capability      Port ID\nR1.campus.example.neGi1/0/1        120        R"
+                                      "               Gi0/2\n\nTotal entries displayed: 1\n")])
+    assert labels(r) == ["R1", "SW1", "SW2", "SW3"]
+    assert not [n for n in r.notes if n.kind == "duplicate-hostname"]
+
+
+def test_same_hostname_in_two_domains_stays_two_devices():
+    r = every_order([Capture("a.txt", cdp("SW1", ("SRV1.a.example", "Gi0/1", "eth0"),
+                                          ("SRV1.b.example", "Gi0/2", "eth0")))])
+    assert labels(r) == ["SRV1.a.example", "SRV1.b.example", "SW1"]
+    dup = [n for n in r.notes if n.kind == "duplicate-hostname"]
+    assert len(dup) == 1 and "2 domains" in dup[0].text
+
+
+def test_bare_name_matching_two_domains_is_its_own_device():
+    r = every_order([Capture("a.txt", cdp("SW1", ("SRV1.a.example", "Gi0/1", "eth0"),
+                                          ("SRV1.b.example", "Gi0/2", "eth0"))),
+                     Capture("b.txt", cdp("SW2", ("SRV1", "Gi0/1", "eth1")))])
+    assert labels(r) == ["SRV1", "SRV1.a.example", "SRV1.b.example", "SW1", "SW2"]
+    texts = [n.text for n in r.notes if n.kind == "duplicate-hostname"]
+    assert any("matches none" in t for t in texts) and any("2 domains" in t for t in texts)
+
+
+def test_lldp_captures_of_two_switches_with_one_name_split():
+    """Two different switches both called SW: Gi1/0/1 reaches different switches (interface port ids)."""
+    r = every_order([Capture("one.txt", lldp("SW", ("DIST-A", "Gi1/0/1", "Gi1/0/48"))),
+                     Capture("two.txt", lldp("SW", ("DIST-B", "Gi1/0/1", "Gi1/0/48")))])
+    assert labels(r) == ["DIST-A", "DIST-B", "SW", "SW-2"]
+
+
+@pytest.mark.parametrize("macs", [("0200.5e10.0001", "0200.5e10.0002"), ("02:00:5e:10:00:01", "02:00:5e:10:00:02"),
+                                  ("02-00-5e-10-00-01", "02-00-5e-10-00-02"), ("02005e100001", "02005e100002")])
+def test_mac_port_ids_never_split(macs):
+    """The same with MAC port ids: radios or L2 bridges, proof of nothing: one SW."""
+    r = every_order([Capture("one.txt", lldp("SW", ("SITE-A", "Gi1/0/1", macs[0]))),
+                     Capture("two.txt", lldp("SW", ("SITE-B", "Gi1/0/1", macs[1])))])
+    assert "SW" in labels(r) and "SW-2" not in labels(r)
+
+
+def test_cdp_and_lldp_of_one_hostname_always_merge():
+    r = every_order([Capture("c.txt", cdp("SW", ("DIST-A", "Gi1/0/1", "Gi1/0/48"))),
+                     Capture("l.txt", lldp("SW", ("DIST-B", "Gi1/0/1", "Gi1/0/48")))])
+    assert "SW-2" not in labels(r)
+
+
+def test_l2_bridge_between_cdp_and_lldp_is_drawn_as_a_chain():
+    """Gi1/0/25: LLDP stops at a radio (MAC port id), CDP passes through it to DIST-A."""
+    r = every_order([Capture("c.txt", cdp("SW", ("DIST-A", "Gi1/0/25", "Gi1/0/48"))),
+                     Capture("l.txt", lldp("SW", ("Radio Link North", "Gi1/0/25", "0200.5e10.0001")))])
+    ends = {(l["a"]["node"], l["a"].get("port"), l["b"]["node"], l["b"].get("port")) for l in r.spec["links"]}
+    assert ends == {("sw", "Gi1/0/25", "radio-link-north", None), ("radio-link-north", None, "dist-a", "Gi1/0/48")}
+    assert [n.kind for n in r.notes if n.kind == "l2-bridge"] == ["l2-bridge"]
+
+
+@pytest.mark.parametrize("form", ["System Description: \n- not advertised\n",
+                                  "System Description - not advertised\n",
+                                  "System Description: \n\n", ""], ids=["colon-dash", "dash", "empty", "absent"])
+def test_lldp_missing_description_is_empty_and_a_radio_site_is_a_tower(form):
+    """However IOS says there is no description, the next field is never read as one, and a
+    bridge sending a MAC as port id with no platform is drawn as a tower (references/import.md)."""
+    text = lldp("SW", ("Site North", "Gi1/0/20", "0200.5e10.0011")).replace("System Description: \nTestOS\n", form)
+    assert "TestOS" not in text
+    assert import_neighbors.parse_lldp_detail(text)[0]["platform"] == ""
+    nodes = {n["label"]: n["type"] for n in api.import_captures([Capture("sw.txt", text)]).spec["nodes"]}
+    assert nodes["Site North"] == "tower"
+
+
+# ---------------------------------------------------------------- fixture: one switch, four captures
+RADIO = REPO / "tests" / "fixtures" / "captures" / "cisco" / "cdp-lldp-radio"
+RADIO_SETS = [("cdp-brief",), ("cdp-detail",), ("lldp-brief",), ("lldp-detail",),
+              ("cdp-brief", "lldp-brief"), ("cdp-detail", "lldp-detail"), ("cdp-brief", "lldp-detail"),
+              ("cdp-detail", "lldp-brief"), ("cdp-brief", "cdp-detail", "lldp-brief", "lldp-detail")]
+
+
+@pytest.mark.parametrize("stems", RADIO_SETS, ids=["+".join(s) for s in RADIO_SETS])
+def test_cdp_lldp_radio_fixture(stems):
+    """CORE-PA-SW1 captured by CDP and/or LLDP, brief and/or detail, in every order: one switch,
+    vendor cisco (never palo-alto from "-PA-"), each neighbour once and in full, the radio on
+    Gi1/0/25 between the switch and what CDP sees behind it."""
+    r = every_order([Capture(f"{s}.txt", (RADIO / f"{s}.txt").read_text(encoding="utf-8")) for s in stems])
+    has_cdp, has_lldp = any(s.startswith("cdp") for s in stems), any(s.startswith("lldp") for s in stems)
+    want = {"CORE-PA-SW1", "WAN-RTR-1", "DC-NX-A", "DC-NX-B", "AP-FLOOR1", "ACC-SW-7", "ACC-SW-8",
+            "Shared segment Gi1/0/16"}
+    if has_cdp:
+        want |= {"REMOTE-SW-1"}
+    if has_lldp:
+        want |= {"Radio Link North", "EDGE-RTR-2", "Site North", "Site North Hill", "Hill Relay",
+                 "Shared segment Gi1/0/20"}
+    assert labels(r) == sorted(want)
+    nodes = {n["label"]: n for n in r.spec["nodes"]}
+    assert nodes["CORE-PA-SW1"]["vendor"] == "cisco"
+    if has_lldp:   # radio sites (B, MAC port id, no description, three IOS spellings of none)
+        assert {n: nodes[n]["type"] for n in ("Site North", "Site North Hill", "Hill Relay")} == \
+            dict.fromkeys(("Site North", "Site North Hill", "Hill Relay"), "tower")
+        assert nodes["Radio Link North"]["type"] == "microwave"
+    assert all(iconlib.node_vendor(n) != "palo-alto" for n in r.spec["nodes"])
+    assert not [n for n in r.notes if n.kind == "duplicate-hostname" and "split" in n.text]
+
+    ids = {n["label"]: n["id"] for n in r.spec["nodes"]}
+    ends = {(l["a"]["node"], l["a"].get("port"), l["b"]["node"], l["b"].get("port")) for l in r.spec["links"]}
+    core, radio, remote = ids["CORE-PA-SW1"], ids.get("Radio Link North"), ids.get("REMOTE-SW-1")
+    if has_cdp and has_lldp:
+        assert {(core, "Gi1/0/25", radio, None), (radio, None, remote, "Gi1/0/48")} <= ends
+    elif has_cdp:
+        assert (core, "Gi1/0/25", remote, "Gi1/0/48") in ends
+    else:
+        assert (core, "Gi1/0/25", radio, None) in ends
+
+    label_of = {i: n for n, i in ids.items()}
+
+    def members(port):
+        seg = ids[f"Shared segment {port}"]
+        return sorted(label_of[b] for a, _, b, _ in ends if a == seg)
+
+    assert members("Gi1/0/16") == ["ACC-SW-7", "ACC-SW-8"]
+    if has_lldp:
+        assert members("Gi1/0/20") == ["EDGE-RTR-2", "Hill Relay", "Site North", "Site North Hill"]
+
+
+@pytest.mark.parametrize("label,want", [("CORE-PA-SW1", None), ("PA-FW1", "palo-alto"), ("Site N9K-A", "cisco"),
+                                        ("core-fg-1", None), ("FG-A", "fortinet"), ("dc arista leaf", "arista")])
+def test_label_hints_start_a_word(label, want):
+    assert iconlib.node_vendor({"id": "x", "type": "switch-l3", "label": label}) == want
+
+
+def test_model_hints_still_match_inside_a_word():
+    assert iconlib.node_vendor({"id": "x", "type": "switch-l2", "label": "SW1", "model": "cisco/WS-C3850"}) == "cisco"

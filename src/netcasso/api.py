@@ -18,17 +18,18 @@ from __future__ import annotations
 import copy
 import datetime
 import os
+import re
 from dataclasses import dataclass
 
 import yaml
 
 from .engine import import_neighbors as _import, render_anim_svg, render_drawio as _drawio
-from .engine import render_svg as _svg, validate as _validate
+from .engine import render_svg as _svg, validate as _validate, yamlpos as _yamlpos
 
 __all__ = [
     "NetcassoError", "SpecError", "Issue", "Validation", "Render", "SceneSpan", "AnimRender",
     "DrawioRender", "load_spec", "validate", "render_svg", "render_anim", "render_drawio",
-    "can_animate", "CaptureImportError", "Capture", "Note", "Rejection", "ImportResult",
+    "can_animate", "check_text", "CaptureImportError", "Capture", "Note", "Rejection", "ImportResult",
     "import_captures",
 ]
 
@@ -41,11 +42,13 @@ class SpecError(NetcassoError):
     """The spec can't be read, isn't valid, or can't be rendered as asked.
 
     `issues` holds the validation errors when there are any; it is empty for a YAML error.
+    `line` is the 1-based line of a YAML error, else None.
     """
 
-    def __init__(self, message: str, issues: tuple[Issue, ...] = ()):
+    def __init__(self, message: str, issues: tuple[Issue, ...] = (), line: int | None = None):
         super().__init__(message)
         self.issues = tuple(issues)
+        self.line = line
 
 
 class CaptureImportError(NetcassoError):
@@ -54,19 +57,25 @@ class CaptureImportError(NetcassoError):
 
 @dataclass(frozen=True)
 class Issue:
-    """One validation error or warning. `path` and `line` are filled in later (m5)."""
+    """One validation error or warning. `path` names the item (`links/3/a/node`, or `(root)`);
+    `line` is the 1-based line it starts on, known when the spec came as text (`check_text`).
+    The message never quotes a value from the spec, not even an id (O-P4-6)."""
     message: str
     path: str | None = None
     line: int | None = None
 
     def __str__(self) -> str:
-        return self.message
+        where = self.path or ""
+        if self.line is not None:
+            where = f"{where} (line {self.line})" if where else f"line {self.line}"
+        return f"{where}: {self.message}" if where else self.message
 
 
 @dataclass(frozen=True)
 class Validation:
     errors: tuple[Issue, ...]
     warnings: tuple[Issue, ...]
+    info: tuple[Issue, ...] = ()          # informational lines, no path (vendor icons not installed)
 
     @property
     def ok(self) -> bool:
@@ -104,26 +113,61 @@ class DrawioRender:
     warnings: tuple[str, ...]
 
 
-def load_spec(text: str) -> dict:
-    """Parse YAML text into a spec dict. An empty document gives {}."""
+_QUOTED = re.compile(r"""\s*(?:'[^']*'|"[^"]*")""")
+
+
+def _parse(text: str):
+    """(spec, lines): the spec dict and the path -> line map of `yamlpos`, or SpecError."""
     try:
-        spec = yaml.safe_load(text)
-    except yaml.MarkedYAMLError as e:     # its str() quotes the source line: keep only the position
+        spec, lines = _yamlpos.load(text)
+    except yaml.MarkedYAMLError as e:
+        # Its str() quotes the source line, and its problem can quote a character, an anchor or
+        # a tag from the text: keep the position and the problem without anything in quotes.
         mark = e.problem_mark or e.context_mark
         where = f"line {mark.line + 1}, column {mark.column + 1}: " if mark else ""
-        raise SpecError(f"YAML error at {where}{e.problem or e.context or 'cannot parse'}") from None
+        problem = _QUOTED.sub("", e.problem or e.context or "") or "cannot parse"
+        raise SpecError(f"YAML error at {where}{problem}", line=mark.line + 1 if mark else None) from None
     except yaml.YAMLError:
         raise SpecError("YAML error: cannot parse") from None
     if spec is None:
-        return {}
+        return {}, {}
     if not isinstance(spec, dict):
-        raise SpecError(f"the top level is a {type(spec).__name__}, not a mapping")
-    return spec
+        raise SpecError(f"the top level is a {type(spec).__name__}, not a mapping", line=1)
+    return spec, lines
+
+
+def load_spec(text: str) -> dict:
+    """Parse YAML text into a spec dict. An empty document gives {}."""
+    return _parse(text)[0]
+
+
+NO_VENDOR_ICONS = _validate.NO_VENDOR_ICONS    # the info line when a vendor's icons aren't installed
+
+
+def _issue(problem, lines=None) -> Issue:
+    line = _yamlpos.line_of(lines, problem.at) if lines else None
+    return Issue(problem.message, _validate.format_path(problem.path), line)
 
 
 def validate(spec: dict) -> Validation:
-    errors, warnings = _validate.check(copy.deepcopy(spec))
-    return Validation(tuple(Issue(e) for e in errors), tuple(Issue(w) for w in warnings))
+    """The spec's errors and warnings, each with its path. Lines are unknown here: use
+    `check_text` when the spec is text."""
+    info = []
+    errors, warnings = _validate.check(copy.deepcopy(spec), info)
+    return Validation(tuple(map(_issue, errors)), tuple(map(_issue, warnings)), tuple(map(Issue, info)))
+
+
+def check_text(text: str) -> tuple[dict | None, Validation]:
+    """Parse and validate spec text in one go: (spec, Validation) with a line on every issue.
+    A YAML error gives (None, Validation) with that one error and its line; nothing raises."""
+    try:
+        spec, lines = _parse(text)
+    except SpecError as e:
+        return None, Validation((Issue(str(e), None, e.line),), ())
+    info = []
+    errors, warnings = _validate.check(copy.deepcopy(spec), info)
+    return spec, Validation(tuple(_issue(p, lines) for p in errors),
+                            tuple(_issue(p, lines) for p in warnings), tuple(map(Issue, info)))
 
 
 def _checked(spec: dict) -> dict:
@@ -131,7 +175,7 @@ def _checked(spec: dict) -> dict:
     spec = copy.deepcopy(spec)
     errors, _ = _validate.check(spec)
     if errors:
-        raise SpecError(f"spec has {len(errors)} error(s)", tuple(Issue(e) for e in errors))
+        raise SpecError(f"spec has {len(errors)} error(s)", tuple(map(_issue, errors)))
     return spec
 
 
@@ -214,7 +258,8 @@ class Capture:
 class Note:
     """Something in an import to review (R-06).
 
-    kind: one-sided, guessed-vendor, port-conflict, parallel, shared-segment or duplicate-hostname.
+    kind: one-sided, guessed-vendor, port-conflict, parallel, shared-segment, duplicate-hostname
+    or l2-bridge.
     device: the node id in the spec (None if the node isn't in it); port: the short interface
     name, or None.
     """

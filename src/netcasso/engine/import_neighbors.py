@@ -81,12 +81,28 @@ def if_key(name):
 
 
 # ---------------------------------------------------------------- device names
+def strip_serial(raw):
+    """The name as sent, without quotes and an NX-OS serial suffix ("N9K-A(FDO1234)")."""
+    s = str(raw).strip().strip('"').strip()
+    return re.sub(r"\s*\([^)]*\)$", "", s)
+
+
+def split_domain(name):
+    """(host part, domain or None). An IPv4 address has no domain."""
+    if re.match(r"^\d+\.\d+\.\d+\.\d+$", name) or "." not in name:
+        return name, None
+    host, dom = name.split(".", 1)
+    return host, dom
+
+
 def clean_name(raw, keep_domain=False):
-    s = str(raw).strip().strip('"')
-    s = re.sub(r"\([^)]*\)$", "", s)              # NX-OS "N9K-A(FDO1234)"
-    if not keep_domain and not re.match(r"^\d+\.\d+\.\d+\.\d+$", s):
-        s = s.split(".")[0]
-    return s
+    s = strip_serial(raw)
+    return s if keep_domain else split_domain(s)[0]
+
+
+def name_key(raw):
+    """Matching key: no serial suffix, no domain (whole or truncated), case-blind."""
+    return split_domain(strip_serial(raw))[0].lower()
 
 
 PROMPTS = [
@@ -247,14 +263,20 @@ def parse_lldp_detail(text):
     for b in blocks(text, r"^(Local Intf|Local Port id|Interface\s+\S+ detected|Local Interface)\s*:?"):
         local = field(b, r"^\s*(?:Local Intf|Local Port id)\s*:\s*(\S+)") or \
             field(b, r"^\s*Interface\s+(\S+)\s+detected") or field(b, r"^\s*Local Interface\s*:\s*(\S+)")
-        dev = field(b, r"^\s*System Name\s*:\s*\"?([^\"\s]+)")
+        dev = (field(b, r"^\s*System Name[ \t]*:[ \t]*(\S.*)$") or "").strip().strip('"').strip() or None
         port = field(b, r"^\s*Port id\s*:\s*\"?([^\"\s]+)")
         if not (dev and local):
             continue
-        desc = field(b, r"^\s*System Description\s*:\s*\"?(.+)") or ""
+        # The description sits on its line (EOS) or on the very next one (IOS); a blank next line
+        # means none. Never read further: the next field ("Time remaining...") is not a platform,
+        # and a radio site with no platform must stay a tower.
+        desc = field(b, r"^\s*System Description[ \t]*:[ \t]*\"?([^\n]*)") or ""
         if not desc.strip():
-            desc = field(b, r"^\s*System Description\s*:\s*\n(.+)") or ""
-        caps = field(b, r"^\s*Enabled Capabilities\s*:\s*(.+)") or field(b, r"^\s*System Capabilities\s*:\s*(.+)") or ""
+            desc = field(b, r"^\s*System Description[ \t]*:[ \t]*\n([^\n]*)") or ""
+        if re.fullmatch(r"-?\s*not advertised", desc.strip(), re.I):
+            desc = ""
+        caps = field(b, r"^\s*Enabled Capabilities[ \t]*:[ \t]*(\S[^\n]*)") or \
+            field(b, r"^\s*System Capabilities[ \t]*:[ \t]*(\S[^\n]*)") or ""
         ip = field(b, r"(?:Management Address(?:es)?|Mgmt IP)\s*:?\s*(?:\n\s*)?(?:IP(?:v4)?\s*:?\s*)?(\d+\.\d+\.\d+\.\d+)")
         res.append(dict(dev=dev, local=local, port=port, platform=desc, model=None, caps=caps, ip=ip, src="lldp", rank=1))
     return res
@@ -263,18 +285,35 @@ def parse_lldp_detail(text):
 CAPS = r"(?:[RTBSHIrPDCMsWOV](?:,|\s+))*[RTBSHIrPDCMsWOV]?"
 
 
+def _wrapped(line, nxt, col, pending):
+    """Column tables (IOS/NX-OS CDP and LLDP): (device, rest, pending). The device is what lies
+    left of the Local Intf column, spaces included. A line followed by one that is blank left of
+    that column is a long name wrapped onto its own line: kept for the next line."""
+    if nxt is not None and nxt.strip() and not nxt[:col].strip() and line[:col].strip():
+        return None, None, line.strip()
+    head, rest = line[:col].strip(), line[col:]
+    if pending and not head:
+        return pending, rest, None
+    return head, rest, None
+
+
 def parse_tables(text):
-    """Brief tables: CDP (IOS/NX-OS), LLDP (IOS/NX-OS/EOS/Junos/Huawei)."""
+    """Brief tables: CDP (IOS/NX-OS), LLDP (IOS/NX-OS/EOS/Junos/Huawei). IOS and NX-OS columns
+    are read by their offsets in the header line, so names may hold spaces; long names wrapped
+    onto their own line join the next; LLDP's 20-character Device ID may touch the interface."""
     res, mode, pending = [], None, None
-    for raw in text.splitlines():
+    lines = text.splitlines()
+    for k, raw in enumerate(lines):
         line = raw.rstrip()
+        nxt = lines[k + 1].rstrip() if k + 1 < len(lines) else None
         s = line.strip()
         low = s.lower()
-        if re.match(r"device[ -]id\s+local int(?:rfa?ce|f)\s+hol?d", low):
-            mode = "cdp" if "platform" in low else "lldp-cisco"
+        if re.match(r"device[ -]id\s+local int(?:rfa?ce|f)\s+ho?ld", low):
+            mode, pending = ("cdp" if "platform" in low else "lldp-cisco"), None
+            lo = line.lower()
+            local_col = re.search(r"local int", lo).start()
             if mode == "lldp-cisco":     # fixed columns: IOS cuts Device ID at 20 chars, no gap
-                lo = line.lower()
-                cols = [lo.index("local intf"), lo.index("hold"), lo.index("capab"), lo.index("port id")]
+                cols = [local_col, re.search(r"ho?ld", lo).start(), lo.index("capab"), lo.index("port id")]
             continue
         if re.match(r"port\s+neighbor device id\s+neighbor port id", low):
             mode = "eos"
@@ -290,26 +329,29 @@ def parse_tables(text):
                 mode = None
             continue
         if mode == "cdp":
-            if pending:                       # IOS wraps long Device IDs onto their own line
-                s, pending = pending + " " + s, None
-            m = re.match(rf"^(\S+)\s+({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$", s)
-            if not m:
-                if len(s.split()) == 1:
-                    pending = s
+            dev_, rest, pending = _wrapped(line, nxt, local_col, pending)
+            if dev_ is None or not dev_.strip():
                 continue
-            res.append(dict(dev=m.group(1), local=m.group(2), port=m.group(6), platform=m.group(5),
-                            model=model_of(m.group(5)), caps=m.group(4), ip=None, src="cdp", rank=1))
+            m = re.match(rf"^\s*({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$", rest)
+            if not m:                         # a name longer than its column, not wrapped
+                m = re.match(rf"^(.+?)\s+({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$", s)
+                if not m:
+                    continue
+                dev_, m = m.group(1), re.match(rf"^\s*({IF_RE})\s+(\d+)\s+({CAPS})\s+(.*?)\s+({IF_RE}|\S+)$",
+                                               s[m.end(1):])
+            res.append(dict(dev=dev_, local=m.group(1), port=m.group(5), platform=m.group(4),
+                            model=model_of(m.group(4)), caps=m.group(3), ip=None, src="cdp", rank=1))
         elif mode == "lldp-cisco":
-            if len(line) <= cols[1]:
+            dev_, rest, pending = _wrapped(line, nxt, cols[0], pending)
+            if not dev_ or len(line) <= cols[1]:
                 continue
-            devid = line[:cols[0]].rstrip()
             local = line[cols[0]:cols[1]].strip()
             caps = line[cols[2]:cols[3]].strip()
             port = line[cols[3]:].strip()
-            if not devid.strip() or not re.match(r"^[A-Za-z]", local):
+            if not re.match(r"^[A-Za-z]", local):
                 continue
-            res.append(dict(dev=devid.strip(), local=local, port=port, platform="", model=None,
-                            caps=caps, ip=None, src="lldp", rank=0, truncated=len(devid) >= cols[0]))
+            res.append(dict(dev=dev_, local=local, port=port, platform="", model=None, caps=caps, ip=None,
+                            src="lldp", rank=0, truncated=len(line[:cols[0]].rstrip()) >= cols[0]))
         elif mode == "eos":
             p = s.split()
             if len(p) >= 3:
@@ -375,14 +417,16 @@ def capture_vendor(text):
         return "huawei"
     if re.search(r"^Port\s+Neighbor Device ID\s+Neighbor Port ID|Last table change time|detected \d+ LLDP neighbors", text, re.M):
         return "arista"
-    if re.search(r"Capability Codes: R - Router|show cdp|Total cdp entries", text, re.I):
+    if re.search(r"Capability Codes: R - Router|show cdp|Total cdp entries", text, re.I) or \
+            re.search(r"^\s*Local (?:Intf|Port id)\s*:|^Device ID\s+Local Intf\s+Hold-time|^Total entries displayed",
+                      text, re.M | re.I):      # IOS / NX-OS LLDP
         return "cisco"
     return None
 
 
 NAME_ROLE = [  # hostname words -> (type, tier), used only when nothing better is known
     (r"spine|core|\bcr\d|dist|agg", "switch-l3", "core"), (r"leaf|acc(ess)?|\bsw|tor\b|\bas\d", "switch-l2", "access"),
-    (r"\bfw|firewall|\bpa-|\bfg|\bfgt|\basa|\bsrx", "firewall", "edge"),
+    (r"\bfw|firewall|^pa-|\bfg|\bfgt|\basa|\bsrx", "firewall", "edge"),
     (r"rtr|router|\bwan|\bce\b|\bpe\d|\br\d|border|edge|\bbr\d", "router", "edge"),
     (r"\bap\b|\bap-|\bwap", "ap", "endpoints"), (r"srv|server|esx|host", "server", "endpoints"),
 ]
@@ -428,9 +472,7 @@ def read_capture(name, text, keep_domain=False):
         return None, (name, "empty capture", ACCEPTED)
     huawei = bool(re.search(r"huawei|vrp|display lldp", text, re.I))
     has_config = bool(re.search(r"^\s*(hostname|sysname)\s+\S+", text, re.M) and re.search(r"^interface\s", text, re.M))
-    entries = parse_cdp_detail(text) + parse_lldp_detail(text)
-    if not entries:
-        entries = parse_tables(text)
+    entries = parse_cdp_detail(text) + parse_lldp_detail(text) + parse_tables(text)
     if not entries and not has_config:
         return None, (name, NOT_RECOGNISED, CSV_HINT if looks_like_csv(text) else ACCEPTED)
     host = clean_name(find_hostname(text, PurePath(name).stem), keep_domain)
@@ -467,7 +509,14 @@ def capture_order(rec):
     return rec["host"].lower(), rec["host"], rec["text"], rec["name"]
 
 
-MAC_RE = re.compile(r"(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", re.I)
+MAC_RE = re.compile(r"(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}|(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|(?:[0-9a-f]{2}-){5}[0-9a-f]{2}"
+                    r"|[0-9a-f]{12}", re.I)
+
+
+def is_mac(port):
+    """A port id sent as a MAC address (aabb.ccdd.eeff, aa:bb:..., aa-bb-..., 12 hex digits):
+    in practice an L2 bridge or radio, not an interface."""
+    return bool(port) and bool(MAC_RE.fullmatch(str(port).strip()))
 
 
 def _fresh(base, taken):
@@ -479,25 +528,32 @@ def _fresh(base, taken):
     return f"{base}-{k}"
 
 
-def _cabling(rec, keep_domain):
-    """local interface key -> (port as written, {neighbour names, lower case}) for one capture."""
+def _cabling(rec):
+    """{protocol: {local interface key: (port as written, {neighbour names, lower case})}} for one
+    capture. A neighbour whose port id is a MAC address is left out: a radio or L2 bridge sits on
+    that port and the device behind it may differ by protocol, so it proves nothing."""
     out = {}
     for e in rec["entries"]:
+        if is_mac(e.get("port")):
+            continue
         ln = short_if(e["local"], rec["huawei"])
-        out.setdefault(if_key(ln), (ln, set()))[1].add(clean_name(e["dev"], keep_domain).lower())
+        out.setdefault(e["src"], {}).setdefault(if_key(ln), (ln, set()))[1].add(e["name"].lower())
     return out
 
 
 def _contradiction(cluster, rec):
     """Why rec can't be the device the cluster's captures come from, or None.
     Identity: the same field with different values. Cabling: one local interface, disjoint
-    neighbour sets (a shared segment lists several neighbours on one port: no contradiction)."""
+    neighbour sets, seen by the same protocol (CDP passes through an L2 radio that LLDP stops at,
+    so CDP and LLDP may both be right; a shared segment lists several neighbours on one port)."""
     for fld in ("management address", "serial", "chassis ID"):
         if fld in cluster["identity"] and fld in rec["identity"] and cluster["identity"][fld] != rec["identity"][fld]:
             return f"different {fld}"
-    for key, (ln, nbrs) in rec["cabling"].items():
-        if key in cluster["cabling"] and not (nbrs & cluster["cabling"][key][1]):
-            return f"{ln} reports different neighbours"
+    for proto, ports in rec["cabling"].items():
+        theirs = cluster["cabling"].get(proto, {})
+        for key, (ln, nbrs) in ports.items():
+            if key in theirs and not (nbrs & theirs[key][1]):
+                return f"{ln} reports different neighbours"
     return None
 
 
@@ -517,9 +573,71 @@ def _note_neighbour(made, pt, reps):
                          f"joins them, merge them in the spec")
 
 
+def _note_domains(made):
+    return lambda show: (f"{show(made[0])}: the same hostname in {len(made)} domains "
+                         f"({', '.join(map(show, made))}) -> kept as separate devices")
+
+
 def _note_ambiguous(name, cands):
     return lambda show: (f"{show(name)}: a neighbour named like {', '.join(map(show, cands))} matches none "
                          f"of those captures: drawn as a device of its own")
+
+
+def canonical_names(records, keep_domain=False):
+    """Set e["name"] (the device an entry names) and e["truncated"] on every entry, and
+    rec["host"] on every capture. Names fold by name_key. Names that differ only by an
+    untruncated domain stay separate devices, labelled by their full names; a bare or truncated
+    name folds into the one full name it fits, or stays its own device when several fit.
+    Returns notes in build()'s form."""
+    spell = OrderedDict()          # name_key -> {full name, lower: (full name as first written, truncated)}
+    items = [(r, None) for r in records] + [(r, e) for r in records for e in r["entries"]]
+    for r, e in items:
+        raw = strip_serial(r["host"] if e is None else e["dev"])
+        trunc = bool(e and e.get("truncated"))
+        k = name_key(raw)
+        cur = spell.setdefault(k, OrderedDict()).get(raw.lower())
+        if cur is None or (cur[1] and not trunc):
+            spell[k][raw.lower()] = (raw, trunc)
+    notes, canon = [], {}          # (key, full lower) -> (name, still truncated)
+    for k, names in spell.items():
+        full = OrderedDict()           # domain, lower -> spelling, for untruncated names with a domain
+        for low, (raw, trunc) in names.items():
+            dom = split_domain(raw)[1]
+            if dom and not trunc:
+                full.setdefault(dom.lower(), raw)
+        many = len(full) > 1
+        for low, (raw, trunc) in names.items():
+            dom = split_domain(raw)[1]
+            if dom and not trunc and many:          # same hostname, different domains: kept apart
+                canon[(k, low)] = (raw, False)
+                continue
+            if dom and not trunc:                   # the one full name of this hostname
+                fits = [raw]
+            elif trunc:                             # a truncated name fits the full names it starts
+                fits = [f for f in full.values() if f.lower().startswith(low)]
+            else:                                   # a bare hostname fits every full name
+                fits = list(full.values())
+            if len(fits) == 1 or not full:
+                best = fits[0] if fits else raw
+                if keep_domain:
+                    canon[(k, low)] = (best, bool(trunc and not fits))
+                else:      # the host part is whole once a dot was seen, even in a truncated name
+                    canon[(k, low)] = (split_domain(best)[0], bool(trunc and not fits and not dom))
+            else:
+                canon[(k, low)] = (raw, trunc)
+                notes.append(["duplicate-hostname", raw, None, None,
+                              _note_ambiguous(raw, tuple(fits or full.values()))])
+        if many:
+            made = tuple(full.values())
+            notes.append(["duplicate-hostname", made[0], None, None, _note_domains(made)])
+    for r, e in items:
+        raw = strip_serial(r["host"] if e is None else e["dev"])
+        name, trunc = canon[(name_key(raw), raw.lower())]
+        if e is None:
+            r["host"] = name
+        else:
+            e["name"], e["truncated"] = name, trunc
+    return notes
 
 
 def resolve_devices(records, keep_domain=False):
@@ -531,23 +649,20 @@ def resolve_devices(records, keep_domain=False):
     becomes one device per reporter. Returns (names, resolve, notes): names[i] is the device of
     records[i], resolve(i, entry) the device an entry of records[i] names, notes in build()'s
     [kind, device, nid, port, text] form."""
-    notes = []
-    cname = {}
+    notes = canonical_names(records, keep_domain)
 
     def nm_of(e):
-        if e["dev"] not in cname:
-            cname[e["dev"]] = clean_name(e["dev"], keep_domain)
-        return cname[e["dev"]]
+        return e["name"]
 
     taken = {r["host"].lower() for r in records} | {nm_of(e).lower() for r in records for e in r["entries"]}
     for r in records:
-        r["cabling"] = _cabling(r, keep_domain)
+        r["cabling"] = _cabling(r)
 
     # captured hosts: same-name captures, first fit in sorted order
     groups = OrderedDict()
     for i, r in enumerate(records):
         groups.setdefault(r["host"].lower(), []).append(i)
-    names, clusters_of = {}, {}
+    names, clusters_of, host_of = {}, {}, {}
     for key, idx in groups.items():
         clusters, reasons = [], []
         for i in idx:
@@ -557,8 +672,9 @@ def resolve_devices(records, keep_domain=False):
                 if why is None:
                     c["recs"].append(i)
                     c["identity"] = {**r["identity"], **c["identity"]}
-                    for k_, (ln, nb) in r["cabling"].items():
-                        c["cabling"].setdefault(k_, (ln, set()))[1].update(nb)
+                    for proto, ports in r["cabling"].items():
+                        for k_, (ln, nb) in ports.items():
+                            c["cabling"].setdefault(proto, {}).setdefault(k_, (ln, set()))[1].update(nb)
                     break
             else:
                 if why:
@@ -566,8 +682,10 @@ def resolve_devices(records, keep_domain=False):
                 base = records[idx[0]]["host"]
                 clusters.append(dict(name=_fresh(base, taken) if clusters else base, recs=[i],
                                      identity=dict(r["identity"]),
-                                     cabling={k_: (ln, set(nb)) for k_, (ln, nb) in r["cabling"].items()}))
+                                     cabling={p: {k_: (ln, set(nb)) for k_, (ln, nb) in ports.items()}
+                                              for p, ports in r["cabling"].items()}))
         for c in clusters:
+            host_of[c["name"]] = key
             for i in c["recs"]:
                 names[i] = c["name"]
         clusters_of[key] = clusters
@@ -584,13 +702,13 @@ def resolve_devices(records, keep_domain=False):
             nm = nm_of(e)
             spelled.setdefault(nm.lower(), nm)
             order.setdefault(nm.lower(), OrderedDict())[names[i]] = True
-            if nm.lower() in groups or not e.get("port") or MAC_RE.fullmatch(e["port"].strip()):
+            if nm.lower() in groups or not e.get("port") or is_mac(e["port"]):
                 continue
             pt = short_if(e["port"], r["huawei"])
             reporters.setdefault((nm.lower(), if_key(pt)), OrderedDict()).setdefault(names[i], pt)
     split = OrderedDict()               # name, lower case -> [(remote port as written, reporters)]
     for (nm, _), reps in reporters.items():
-        if len(reps) > 1:
+        if len({host_of[rep] for rep in reps}) > 1:    # never between halves of one hostname
             split.setdefault(nm, []).append((next(iter(reps.values())), tuple(reps)))
     copies = {}
     for nm, conflicts in split.items():
@@ -654,7 +772,8 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     """A spec from (name, text) captures and optional CSV text.
 
     Returns (spec or None, summary, notes, rejected). Notes are (kind, device, port, text): kind
-    is one-sided, guessed-vendor, port-conflict, parallel, shared-segment or duplicate-hostname;
+    is one-sided, guessed-vendor, port-conflict, parallel, shared-segment, duplicate-hostname or
+    l2-bridge;
     device is the node
     id in the spec (None if the node was dropped); port is the short interface name or None.
     Rejections are (name, reason, hint). The spec is None when nothing was recognised.
@@ -684,7 +803,8 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
         key = name.lower()
         if key not in lower:
             lower[key] = name
-            devs[name] = dict(platform="", caps="", ip=None, local=False, model=None, mrank=0, style=None)
+            devs[name] = dict(platform="", platform_cdp="", caps="", ip=None, local=False, model=None, mrank=0,
+                              style=None, style_rank=0)
         return lower[key]
 
     names, resolve, notes = resolve_devices(records, keep_domain)
@@ -692,7 +812,10 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
         huawei = rec["huawei"]
         me = dev(names[ri])
         devs[me]["local"] = True
-        devs[me]["style"] = rec["style"]
+        # the CLI style of a CDP capture beats any other capture's (CDP and LLDP of one host merge)
+        rank = (2 if any(e["src"] == "cdp" for e in rec["entries"]) else 1) if rec["style"] else 0
+        if rank > devs[me]["style_rank"]:
+            devs[me]["style"], devs[me]["style_rank"] = rec["style"], rank
         if rec["config"] is not None:
             configs[me] = rec["config"]
         for e in rec["entries"]:
@@ -700,14 +823,16 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
             d = devs[other]
             if e.get("platform") and len(e["platform"]) > len(d["platform"]):
                 d["platform"] = e["platform"]
+            if e["src"] == "cdp" and e.get("platform") and len(e["platform"]) > len(d["platform_cdp"]):
+                d["platform_cdp"] = e["platform"]
             if e.get("caps") and len(e["caps"]) > len(d["caps"]):
                 d["caps"] = e["caps"]
             d["ip"] = d["ip"] or e.get("ip")
             if e.get("model") and e.get("rank", 0) > d["mrank"]:
                 d["model"], d["mrank"] = e["model"], e["rank"]
-            d.setdefault("truncated", e.get("truncated", False))
+            d["truncated"] = d.get("truncated", True) and bool(e.get("truncated"))   # every spelling cut
             port = e.get("port")
-            if port and MAC_RE.fullmatch(port.strip()):
+            if is_mac(port):
                 port = None            # LLDP port id sent as a MAC: not an interface name
                 d["mac_port"] = True
             seen.append((me, short_if(e["local"], huawei), other, short_if(port, huawei) if port else None, e["src"]))
@@ -720,6 +845,29 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
                 seen[:] = [(a, ai, full[0] if b == name else b, bi, s) for a, ai, b, bi, s in seen]
                 del devs[name]
 
+    # A port where CDP and LLDP disagree, with exactly one LLDP-only neighbour sending a MAC as port
+    # id: an L2 radio or bridge that LLDP stops at and CDP passes through. Draw the captured device
+    # -> that bridge -> what CDP saw, instead of a fan from one port.
+    byport = OrderedDict()
+    for a, ai, b, bi, src in seen:
+        if devs[a]["local"] and ai and src in ("cdp", "lldp"):
+            byport.setdefault((a, if_key(ai)), {"cdp": OrderedDict(), "lldp": OrderedDict(), "port": ai})[src][b] = True
+    for (a, key), on in byport.items():
+        cdp_only = [n for n in on["cdp"] if n not in on["lldp"]]
+        bridges = [n for n in on["lldp"] if n not in on["cdp"] and devs[n].get("mac_port")]
+        if not cdp_only or len(bridges) != 1:
+            continue
+        br, behind = bridges[0], set(cdp_only)
+        for k_, (x, xi, y, yi, src) in enumerate(seen):
+            if x == a and y in behind and xi and if_key(xi) == key:
+                seen[k_] = (br, None, y, yi, src)
+            elif y == a and x in behind and yi and if_key(yi) == key:
+                seen[k_] = (x, xi, br, None, src)
+        notes.append(["l2-bridge", a, None, on["port"],
+                      lambda show, a=a, pt=on["port"], br=br, behind=tuple(cdp_only):
+                      f"{show(a)} {pt}: CDP sees {', '.join(map(show, behind))} through {show(br)} (LLDP, MAC port id) "
+                      f"-> drawn as a chain"])
+
     for row in csv_rows:
         a, ai, b, bi = (row + ["", "", "", ""])[:4]
         seen.append((dev(a), short_if(ai) if ai else None, dev(b), short_if(bi) if bi else None,
@@ -728,8 +876,11 @@ def build(captures, *, csv_text=None, anonymize=False, keep_domain=False, endpoi
     # devices: vendor/type; config mgmt IP wins over neighbour-advertised IP
     for name, d in devs.items():
         d["vendor"], d["type"] = infer(d["platform"], d["caps"])
+        cdp_vendor, cdp_type = infer(d["platform_cdp"], d["caps"])
+        if cdp_vendor:                   # a CDP platform beats an LLDP system description
+            d["vendor"], d["type"] = cdp_vendor, cdp_type
         hm = re.search(r"(?<![A-Za-z0-9])(S(?:57|67|77|93|127)\d\d|CE\d{4}|NE\d{2,3}[A-Z]?|ATN\d{3}|AR\d{3,4}|RTN\d{3})(?![0-9])", name)
-        if not d["platform"] and hm:
+        if not d["platform"] and not d.get("style") and hm:   # the CLI style beats a hostname guess
             d["vendor"] = d["vendor"] or "huawei"
             if not d["model"]:
                 d["model"], d["model_from_name"] = hm.group(1), True

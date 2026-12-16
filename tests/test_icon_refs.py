@@ -1,6 +1,6 @@
 """A node's `icon:` is a manifest id, never a file path (from m8 the user icons folder joins
 the manifest, ADR 0012). The validator rejects path-like and unknown values with a message that
-names the node only; the renderers, even called without validation, read no file for them."""
+names the node's path only; the renderers, even called without validation, read no file for them."""
 import copy
 
 import pytest
@@ -27,15 +27,15 @@ def spec_with(icon):
 
 @pytest.mark.parametrize("icon", PATHS)
 def test_validator_rejects_paths(icon):
-    errors = [e.message for e in api.validate(spec_with(icon + MARK)).errors]
-    assert errors == [f"node {n}: icon must be an icon id such as 'netcasso/router', not a file path"
-                      for n in ("R1", "SW1")]
+    errors = [str(e) for e in api.validate(spec_with(icon + MARK)).errors]
+    assert errors == [f"nodes/{i}/icon: must be an icon id such as netcasso/router, not a file path"
+                      for i in (0, 1)]
 
 
 @pytest.mark.parametrize("icon", UNKNOWN)
 def test_validator_rejects_unknown_ids(icon):
-    errors = [e.message for e in api.validate(spec_with(icon + MARK)).errors]
-    assert errors == [f"node {n}: icon is not a known icon id" for n in ("R1", "SW1")]
+    errors = [str(e) for e in api.validate(spec_with(icon + MARK)).errors]
+    assert errors == [f"nodes/{i}/icon: is not a known icon id" for i in (0, 1)]
     assert not any(MARK in e for e in errors)
 
 

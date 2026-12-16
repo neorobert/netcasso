@@ -18,7 +18,9 @@ export function takeToken() {
 // POST a JSON body, return the parsed JSON answer, or throw an Error with the server's message.
 // The custom X-Netcasso-Token header means another site would need a CORS preflight, which
 // this server never answers, so only this page can call the API.
-export async function post(path, body) {
+// `signal` (an AbortController's) cancels the request; it then throws an AbortError, which
+// callers ignore.
+export async function post(path, body, { signal } = {}) {
   let res;
   try {
     res = await fetch(path, {
@@ -29,14 +31,17 @@ export async function post(path, body) {
         "X-Netcasso-Token": sessionStorage.getItem(KEY) || "",
       },
       body: JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (e) {
+    if (e && e.name === "AbortError") throw e;
     throw new Error("Netcasso is not answering. Is it still running in the terminal?");
   }
   let data = null;
   try {
     data = await res.json();
-  } catch {
+  } catch (e) {
+    if (e && e.name === "AbortError") throw e;
     data = null;
   }
   if (!res.ok) {

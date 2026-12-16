@@ -1,0 +1,20 @@
+CORE-PA-SW1#show cdp neighbors
+Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
+                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone, 
+                  D - Remote, C - CVTA, M - Two-port Mac Relay 
+
+Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID
+WAN-RTR-1.example.net
+                 Gig 1/0/1             152            R I  ISR4331/K Gig 0/0/1
+DC-NX-A(ABC1234567)
+                 Gig 1/0/2             152        R S I s  N9K-C9318 Eth 1/49
+DC-NX-B(ABC7654321)
+                 Gig 1/0/3             152        R S I s  N9K-C9318 Eth 1/49
+AP-FLOOR1        Gig 1/0/10            152          T B I  AIR-AP280 Gig 0
+ACC-SW-7         Gig 1/0/16            152            S I  C9200L-24 Gig 1/0/1
+ACC-SW-8         Gig 1/0/16            152            S I  C9200L-24 Gig 1/0/1
+REMOTE-SW-1.example.net
+                 Gig 1/0/25            152            S I  WS-C3850- Gig 1/0/48
+
+Total cdp entries displayed : 7
+CORE-PA-SW1#

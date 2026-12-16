@@ -61,6 +61,11 @@ jobs:
         run: python tools/check_data.py
       - name: Validate examples
         run: python skill/netcasso/scripts/validate.py src/netcasso/data/examples/*.yaml src/netcasso/data/examples/import/*.yaml
+      # N-07, report-only: prints the timings and never fails (targets are checked at release).
+      - name: Bench (report-only)
+        if: matrix.python == '3.14'
+        continue-on-error: true
+        run: python tools/bench.py
 
   windows:
     name: Windows / Python ${{ matrix.python }}

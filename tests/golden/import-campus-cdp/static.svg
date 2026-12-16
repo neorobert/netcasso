@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-646.8 -171.5 1287.8 927.0" width="1920" height="1382" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-621.6 -199.5 1246.1 955.0" width="1920" height="1471" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif">
 <title>Campus core and access (from CDP + config)</title>
 <style>.halo{paint-order:stroke;stroke:#FFFFFF;stroke-width:4px;stroke-linejoin:round}</style>
-<rect x="-646.8" y="-171.5" width="1287.8" height="927.0" fill="#FFFFFF"/>
+<rect x="-621.6" y="-199.5" width="1246.1" height="955.0" fill="#FFFFFF"/>
 <g id="groups">
 </g>
 <g id="links">
 <line x1="-243.0" y1="394.5" x2="-243.0" y2="301.0" stroke="#1F2933" stroke-width="2"/>
-<line x1="-184.8" y1="406.1" x2="179.0" y2="244.5" stroke="#1F2933" stroke-width="2"/>
-<line x1="-301.2" y1="483.7" x2="-453.9" y2="619.5" stroke="#1F2933" stroke-width="2"/>
-<line x1="-184.8" y1="483.7" x2="-37.7" y2="614.5" stroke="#1F2933" stroke-width="2"/>
-<line x1="-179.0" y1="214.0" x2="179.0" y2="214.0" stroke="#1F2933" stroke-width="2"/>
-<line x1="-179.0" y1="218.0" x2="179.0" y2="218.0" stroke="#1F2933" stroke-width="2"/>
-<ellipse cx="43.0" cy="216.0" rx="11" ry="5" fill="none" stroke="#1F2933" stroke-width="1.5" transform="rotate(90.0 43.0 216.0)"/>
+<line x1="-195.5" y1="410.9" x2="197.0" y2="236.4" stroke="#1F2933" stroke-width="2"/>
+<line x1="-290.5" y1="474.2" x2="-453.9" y2="619.5" stroke="#1F2933" stroke-width="2"/>
+<line x1="-195.5" y1="474.2" x2="-37.7" y2="614.5" stroke="#1F2933" stroke-width="2"/>
+<line x1="-197.0" y1="214.0" x2="197.0" y2="214.0" stroke="#1F2933" stroke-width="2"/>
+<line x1="-197.0" y1="218.0" x2="197.0" y2="218.0" stroke="#1F2933" stroke-width="2"/>
+<ellipse cx="47.3" cy="216.0" rx="11" ry="5" fill="none" stroke="#1F2933" stroke-width="1.5" transform="rotate(90.0 47.3 216.0)"/>
 <line x1="-243.0" y1="178.0" x2="-243.0" y2="84.5" stroke="#1F2933" stroke-width="2"/>
-<line x1="-179.0" y1="244.5" x2="184.8" y2="406.1" stroke="#1F2933" stroke-width="2"/>
+<line x1="-197.0" y1="236.4" x2="195.5" y2="410.9" stroke="#1F2933" stroke-width="2"/>
 <line x1="243.0" y1="301.0" x2="243.0" y2="394.5" stroke="#1F2933" stroke-width="2"/>
 </g>
 <g id="nodes">
@@ -28,46 +28,47 @@
 <g id="labels">
 <text x="-234.0" y="379.0" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/1/1</text>
 <text x="-234.0" y="323.5" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/10</text>
-<text x="-131.3" y="395.7" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/1/2</text>
-<text x="150.1" y="270.7" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/12</text>
-<text x="-335.6" y="505.8" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Gi1/0/5</text>
+<text x="-142.0" y="400.4" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/1/2</text>
+<text x="168.1" y="262.6" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/12</text>
+<text x="-324.9" y="496.3" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Gi1/0/5</text>
 <text x="-438.7" y="597.4" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Port1</text>
-<text x="-166.1" y="515.9" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Gi1/0/48</text>
+<text x="-176.8" y="506.4" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Gi1/0/48</text>
 <text x="-60.7" y="609.6" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Gi0</text>
-<text x="-101.9" y="228.5" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/1, Te1/0/2</text>
-<text x="123.9" y="228.5" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/1, Te1/0/2</text>
+<text x="-119.9" y="228.5" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/1, Te1/0/2</text>
+<text x="141.9" y="228.5" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/1, Te1/0/2</text>
 <text x="-234.0" y="162.5" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/24</text>
 <text x="-234.0" y="107.0" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Gi0/0/1</text>
-<text x="-150.1" y="270.7" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/11</text>
-<text x="151.4" y="404.6" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/1/1</text>
+<text x="-168.1" y="262.6" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/11</text>
+<text x="162.1" y="409.4" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/1/1</text>
 <text x="234.0" y="323.5" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/0/13</text>
 <text x="234.0" y="379.0" text-anchor="middle" font-size="11.5" fill="#1F2933" class="halo">Te1/1/2</text>
 <text x="0.0" y="210.0" text-anchor="middle" font-size="12.5" fill="#7B8794" class="halo">Po1</text>
 <text x="-231.0" y="135.2" text-anchor="start" font-size="12.5" fill="#7B8794" class="halo">10.0.255.2/30</text>
-<text x="-243.0" y="481.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">Cisco ACC-1</text>
+<text x="-243.0" y="481.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">ACC-1</text>
 <text x="-243.0" y="501.5" text-anchor="middle" font-size="13" fill="#7B8794" class="halo">10.0.0.11</text>
-<text x="-243.0" y="266.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">Cisco CORE-1</text>
+<text x="-243.0" y="266.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">CORE-1</text>
 <text x="-243.0" y="286.0" text-anchor="middle" font-size="13" fill="#7B8794" class="halo">10.0.0.1</text>
-<text x="243.0" y="266.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">Cisco CORE-2</text>
+<text x="243.0" y="266.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">CORE-2</text>
 <text x="243.0" y="286.0" text-anchor="middle" font-size="13" fill="#7B8794" class="halo">10.0.0.2</text>
-<text x="-486.0" y="688.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">Cisco SEP00AABBCCDDEE</text>
-<text x="0.0" y="693.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">Cisco AP-FLOOR1</text>
-<text x="-243.0" y="49.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">Cisco WAN-RTR</text>
+<text x="-486.0" y="688.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">SEP00AABBCCDDEE</text>
+<text x="0.0" y="693.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">AP-FLOOR1</text>
+<text x="-243.0" y="49.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">WAN-RTR</text>
 <text x="-243.0" y="69.5" text-anchor="middle" font-size="13" fill="#7B8794" class="halo">10.0.255.1</text>
-<text x="243.0" y="481.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">Cisco ACC-2</text>
+<text x="243.0" y="481.5" text-anchor="middle" font-size="16" font-weight="600" fill="#1F2933" class="halo">ACC-2</text>
 <text x="243.0" y="501.5" text-anchor="middle" font-size="13" fill="#7B8794" class="halo">10.0.0.12</text>
 </g>
 <g id="title">
-<text x="-606.8" y="-115.5" font-size="28" font-weight="600" fill="#1F2933">Campus core and access (from CDP + config)</text>
-<text x="-606.8" y="-91.5" font-size="13" fill="#7B8794">2026-12-01</text>
+<text x="-581.6" y="-143.5" font-size="28" font-weight="600" fill="#1F2933">Campus core and access (from CDP + config)</text>
+<text x="-581.6" y="-115.5" font-size="17" fill="#7B8794">Vendor: Cisco</text>
+<text x="-581.6" y="-91.5" font-size="13" fill="#7B8794">1970-01-01</text>
 </g>
 <g id="legend">
-<rect x="351.0" y="627.5" width="250" height="84" rx="8" fill="#FFFFFF" stroke="#7B8794" stroke-opacity="0.5"/>
-<text x="365.0" y="649.5" font-size="13.5" font-weight="600" letter-spacing="0.6" fill="#1F2933">LEGEND</text>
-<line x1="365.03679999999997" y1="669.5" x2="409.03679999999997" y2="669.5" stroke="#1F2933" stroke-width="2"/>
-<text x="421.0" y="673.5" font-size="13.5" fill="#1F2933">Physical</text>
-<line x1="365.03679999999997" y1="691.0" x2="409.03679999999997" y2="691.0" stroke="#1F2933" stroke-width="2"/>
-<line x1="365.03679999999997" y1="696.0" x2="409.03679999999997" y2="696.0" stroke="#1F2933" stroke-width="2"/>
-<text x="421.0" y="697.5" font-size="13.5" fill="#1F2933">Port-channel / LAG</text>
+<rect x="334.5" y="627.5" width="250" height="84" rx="8" fill="#FFFFFF" stroke="#7B8794" stroke-opacity="0.5"/>
+<text x="348.5" y="649.5" font-size="13.5" font-weight="600" letter-spacing="0.6" fill="#1F2933">LEGEND</text>
+<line x1="348.5" y1="669.5" x2="392.5" y2="669.5" stroke="#1F2933" stroke-width="2"/>
+<text x="404.5" y="673.5" font-size="13.5" fill="#1F2933">Physical</text>
+<line x1="348.5" y1="691.0" x2="392.5" y2="691.0" stroke="#1F2933" stroke-width="2"/>
+<line x1="348.5" y1="696.0" x2="392.5" y2="696.0" stroke="#1F2933" stroke-width="2"/>
+<text x="404.5" y="697.5" font-size="13.5" fill="#1F2933">Port-channel / LAG</text>
 </g>
 </svg>

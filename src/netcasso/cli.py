@@ -134,19 +134,31 @@ def validate_main(paths):
         return 1
     status = 0
     for p in paths:
-        spec = _read_spec(p)
-        if spec is None:
+        try:
+            text = Path(p).read_text(encoding="utf-8")
+        except OSError as e:
+            print(f"FAIL {p}: cannot read: {e}")
             status = 1
             continue
-        v = api.validate(spec)
+        spec, v = api.check_text(text)
+        if spec is None:                  # a YAML error: one issue, with its line
+            print(f"FAIL {p}: cannot read: {v.errors[0]}")
+            status = 1
+            continue
         mark = "FAIL" if v.errors else "OK  "
         print(f"{mark} {p}: {len(v.errors)} error(s), {len(v.warnings)} warning(s)")
         for e in v.errors:
             print(f"  ERROR   {e}")
         for w in v.warnings:
             print(f"  warning {w}")
+        for i in v.info:
+            print(f"  info    {i}")
         status |= bool(v.errors)
     return status
+
+
+IMPORT_DESCRIPTION = ("Netcasso spec from CDP/LLDP output and configs: detail commands preferred; "
+                      "short tables work but names may be truncated")
 
 
 def _add_import_args(ap):
@@ -183,7 +195,7 @@ def _import(ap, args):
 
 
 def import_main(argv):
-    ap = argparse.ArgumentParser(description="Netcasso spec from CDP/LLDP output and configs")
+    ap = argparse.ArgumentParser(description=IMPORT_DESCRIPTION)
     _add_import_args(ap)
     return _import(ap, ap.parse_args(argv))
 
@@ -244,7 +256,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="command", metavar="{import,validate,render}")
 
     p_imp = sub.add_parser("import", help="build a spec from CDP/LLDP captures and configs",
-                           description="Netcasso spec from CDP/LLDP output and configs")
+                           description=IMPORT_DESCRIPTION)
     _add_import_args(p_imp)
 
     p_val = sub.add_parser("validate", help="check one or more specs",
