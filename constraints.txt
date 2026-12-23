@@ -11,7 +11,7 @@
 # (O-P4-2); Dependabot for pip is planned to keep these current.
 
 # direct (same pins as requirements-dev.txt; tests/test_package.py checks they agree)
-PyYAML==6.0.4
+PyYAML==6.0.5
 jsonschema==4.26.0
 pytest==9.2.0
 
